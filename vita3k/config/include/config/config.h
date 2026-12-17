@@ -196,7 +196,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(bool, "trigger-tilt-invert", false, trigger_tilt_invert) \
     code(float, "controller-analog-multiplier", 1.0f, controller_analog_multiplier) \
     CONFIG_KEYBOARD(code) \
-    code(std::string, "user-id", std::string{}, user_id)
+        code(std::string, "user-id", std::string{}, user_id) \
     code(bool, "user-auto-connect", false, auto_user_login)                                             \
     code(std::string, "user-lang", std::string{}, user_lang)                                            \
     code(bool, "show-welcome", true, show_welcome)                                                      \
