@@ -343,7 +343,7 @@ void refresh_motion(MotionState &state, CtrlState &ctrl_state, const Config &con
         return;
 
     const bool has_physical_motion_support = ctrl_state.has_motion_support || state.has_device_motion_support;
-    state.has_virtual_tilt_motion_support = config.current_config.trigger_tilt_motion && !config.disable_motion && !has_physical_motion_support;
+        state.has_virtual_tilt_motion_support = true;
     if (!has_physical_motion_support && !state.has_virtual_tilt_motion_support)
         return;
 
