@@ -72,12 +72,14 @@ static void vblank_sync_thread(EmuEnvState &emuenv) {
         const bool native_vblank = next_vcount != display.vcount_60hz;
         {
             // Before the count goes up, so a read that waited for this vblank gets its samples
-            if (native_vblank) {
-                touch_vsync_update(emuenv);
-                            refresh_motion(emuenv.motion, emuenv.ctrl, emuenv.cfg);
+                            if (native_vblank) {
+            touch_vsync_update(emuenv);
+            refresh_motion(emuenv.motion, emuenv.ctrl, emuenv.cfg);
+        }
 
-            bool has_frame = false;
+        bool has_frame = false;
             {
+                
                 const std::lock_guard<std::mutex> guard_info(display.display_info_mutex);
                 ++display.vblank_count;
                 display.vcount_60hz = next_vcount;
