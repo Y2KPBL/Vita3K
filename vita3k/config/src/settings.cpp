@@ -57,7 +57,12 @@ void copy_global_to_current(Config::CurrentConfig &current, const Config &cfg) {
     current.audio_backend = cfg.audio_backend;
     current.audio_volume = cfg.audio_volume;
     current.ngs_enable = cfg.ngs_enable;
-    current.pstv_mode = cfg.pstv_mode;
+    current.pstv_mode = cfg.pstv_mode;    current.trigger_tilt_motion = cfg.trigger_tilt_motion;
+    current.trigger_tilt_max_angle_degrees = cfg.trigger_tilt_max_angle_degrees;
+    current.trigger_tilt_sensitivity = cfg.trigger_tilt_sensitivity;
+    current.trigger_tilt_deadzone = cfg.trigger_tilt_deadzone;
+    current.trigger_tilt_smoothing = cfg.trigger_tilt_smoothing;
+    current.trigger_tilt_invert = cfg.trigger_tilt_invert;
     current.stretch_the_display_area = cfg.stretch_the_display_area;
     current.fullscreen_hd_res_pixel_perfect = cfg.fullscreen_hd_res_pixel_perfect;
     current.file_loading_delay = cfg.file_loading_delay;
