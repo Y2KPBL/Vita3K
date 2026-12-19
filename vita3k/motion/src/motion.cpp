@@ -298,14 +298,22 @@ static float apply_trigger_deadzone(float tilt, const float deadzone) {
     float left_trigger = 0.0f;
     float right_trigger = 0.0f;
     {
-        const std::lock_guard lock(ctrl_state.mutex);
-        const auto &axis_binds = config.controller_axis_binds;
-        const SDL_GamepadAxis lt_axis = (axis_binds.size() >= 6) ? static_cast<SDL_GamepadAxis>(axis_binds[4]) : SDL_GAMEPAD_AXIS_LEFT_TRIGGER;
-        const SDL_GamepadAxis rt_axis = (axis_binds.size() >= 6) ? static_cast<SDL_GamepadAxis>(axis_binds[5]) : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
-        for (const auto &[_, controller] : ctrl_state.controllers) {
-            left_trigger = std::max(left_trigger, trigger_axis_to_unit(SDL_GetGamepadAxis(controller.controller.get(), lt_axis)));
-            right_trigger = std::max(right_trigger, trigger_axis_to_unit(SDL_GetGamepadAxis(controller.controller.get(), rt_axis)));
-        }
+            const std::lock_guard lock(ctrl_state.mutex);
+    const auto &axis_binds = config.controller_axis_binds;
+    const SDL_GamepadAxis lt_axis = (axis_binds.size() >= 6) ? static_cast<SDL_GamepadAxis>(axis_binds[4]) : SDL_GAMEPAD_AXIS_LEFT_TRIGGER;
+    const SDL_GamepadAxis rt_axis = (axis_binds.size() >= 6) ? static_cast<SDL_GamepadAxis>(axis_binds[5]) : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+    for (const auto &[_, controller] : ctrl_state.controllers) {
+        SDL_Gamepad *pad = controller.controller.get();
+        if (!pad)
+            continue;
+        float lt_val = trigger_axis_to_unit(SDL_GetGamepadAxis(pad, lt_axis));
+        float rt_val = trigger_axis_to_unit(SDL_GetGamepadAxis(pad, rt_axis));
+        if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER))
+            lt_val = 1.0f;
+        if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER))
+            rt_val = 1.0f;
+        left_trigger = std::max(left_trigger, lt_val);
+        right_trigger = std::max(right_trigger, rt_val);
     }
 
     const float elapsed_seconds = state.last_virtual_tilt_timestamp == 0
@@ -328,15 +336,14 @@ static float apply_trigger_deadzone(float tilt, const float deadzone) {
         ? (state.virtual_tilt_roll_radians - previous_roll) / elapsed_seconds
         : 0.0f;
 
-    // Roll is about Vita Y: gravity holds the tilt; gyro is its rate of change.
-    // Use the existing quaternion coordinate conversion in get_orientation().
+    // Inclinação lateral do PS Vita (Roll no eixo Y do Vita = girar o console como volante)
+    const float roll = state.virtual_tilt_roll_radians;
     state.motion_data.SetAcceleration({
-        std::sin(state.virtual_tilt_roll_radians), 0.0f, -std::cos(state.virtual_tilt_roll_radians) });
-    state.motion_data.SetQuaternion({ { 0.0f, 0.0f, -std::sin(state.virtual_tilt_roll_radians * 0.5f) }, std::cos(state.virtual_tilt_roll_radians * 0.5f) });
+        std::sin(roll), 0.0f, -std::cos(roll) });
+    state.motion_data.SetQuaternion({ 0.0f, std::sin(roll * 0.5f), 0.0f, std::cos(roll * 0.5f) });
     state.last_updated_accel_timestamp = timestamp;
     state.last_updated_gyro_timestamp = timestamp;
     state.last_virtual_tilt_timestamp = timestamp;
-}
 
 void refresh_motion(MotionState &state, CtrlState &ctrl_state, const Config &config) {
     const std::lock_guard lock(state.mutex);
