@@ -27,6 +27,10 @@
 
 static int virtual_joystick_id = -1;
 static SDL_Joystick *virtual_joystick = nullptr;
+#include <atomic>
+extern std::atomic<float> g_virtual_overlay_lt;
+extern std::atomic<float> g_virtual_overlay_rt;
+
 
 static void refresh_overlay_controllers() {
     auto *emuenv = get_emuenv();
@@ -98,6 +102,11 @@ Java_org_vita3k_emulator_overlay_InputOverlay_setAxis(JNIEnv *env, jobject thiz,
 
 JNIEXPORT void JNICALL
 Java_org_vita3k_emulator_overlay_InputOverlay_setButton(JNIEnv *env, jobject thiz, jint button, jboolean value) {
+    if (button == -4)
+        g_virtual_overlay_lt.store(value ? 1.0f : 0.0f, std::memory_order_relaxed);
+    else if (button == -5)
+        g_virtual_overlay_rt.store(value ? 1.0f : 0.0f, std::memory_order_relaxed);
+
     if (!virtual_joystick)
         return;
 
@@ -107,7 +116,6 @@ Java_org_vita3k_emulator_overlay_InputOverlay_setButton(JNIEnv *env, jobject thi
     else
         SDL_SetJoystickVirtualButton(virtual_joystick, button, value);
 }
-
 JNIEXPORT void JNICALL
 Java_org_vita3k_emulator_overlay_InputOverlay_setTouchState(JNIEnv *env, jobject thiz, jboolean is_back) {
     auto *emuenv = get_emuenv();
@@ -116,5 +124,4 @@ Java_org_vita3k_emulator_overlay_InputOverlay_setTouchState(JNIEnv *env, jobject
 
     set_rear_touchscreen(emuenv->touch, static_cast<bool>(is_back));
 }
-
 } // extern "C"
