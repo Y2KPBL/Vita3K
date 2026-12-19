@@ -298,11 +298,11 @@ static void update_virtual_trigger_tilt(MotionState &state, CtrlState &ctrl_stat
     float left_trigger = 0.0f;
     float right_trigger = 0.0f;
     {
-            {
+                {
         const std::lock_guard lock(ctrl_state.mutex);
         const auto &axis_binds = config.controller_axis_binds;
-        const SDL_GamepadAxis lt_axis = (axis_binds.size() >= 6) ? axis_binds[4] : SDL_GAMEPAD_AXIS_LEFT_TRIGGER;
-        const SDL_GamepadAxis rt_axis = (axis_binds.size() >= 6) ? axis_binds[5] : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+        const SDL_GamepadAxis lt_axis = (axis_binds.size() >= 6) ? static_cast<SDL_GamepadAxis>(axis_binds[4]) : SDL_GAMEPAD_AXIS_LEFT_TRIGGER;
+        const SDL_GamepadAxis rt_axis = (axis_binds.size() >= 6) ? static_cast<SDL_GamepadAxis>(axis_binds[5]) : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
         for (const auto &[_, controller] : ctrl_state.controllers) {
             left_trigger = std::max(left_trigger, trigger_axis_to_unit(SDL_GetGamepadAxis(controller, lt_axis)));
             right_trigger = std::max(right_trigger, trigger_axis_to_unit(SDL_GetGamepadAxis(controller, rt_axis)));
