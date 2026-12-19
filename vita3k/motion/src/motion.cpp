@@ -288,7 +288,7 @@ static float apply_trigger_deadzone(float tilt, const float deadzone) {
     return std::copysign((magnitude - deadzone) / (1.0f - deadzone), tilt);
 }
 
-static void update_virtual_trigger_tilt(MotionState &state, CtrlState &ctrl_state, const Config &config, const uint64_t timestamp) {
+ static void update_virtual_trigger_tilt(MotionState &state, CtrlState &ctrl_state, const Config &config, const uint64_t timestamp) {
     const auto &settings = config.current_config;
     const float deadzone = std::clamp(settings.trigger_tilt_deadzone, 0.0f, 0.95f);
     const float sensitivity = std::clamp(settings.trigger_tilt_sensitivity, 0.0f, 5.0f);
@@ -332,7 +332,7 @@ static void update_virtual_trigger_tilt(MotionState &state, CtrlState &ctrl_stat
     // Use the existing quaternion coordinate conversion in get_orientation().
     state.motion_data.SetAcceleration({
         std::sin(state.virtual_tilt_roll_radians), 0.0f, -std::cos(state.virtual_tilt_roll_radians) });
-    state.motion_data.SetQuaternion({ 0.0f, 0.0f, -std::sin(state.virtual_tilt_roll_radians * 0.5f), std::cos(state.virtual_tilt_roll_radians * 0.5f) });
+    state.motion_data.SetQuaternion({ { 0.0f, 0.0f, -std::sin(state.virtual_tilt_roll_radians * 0.5f) }, std::cos(state.virtual_tilt_roll_radians * 0.5f) });
     state.last_updated_accel_timestamp = timestamp;
     state.last_updated_gyro_timestamp = timestamp;
     state.last_virtual_tilt_timestamp = timestamp;
