@@ -23,7 +23,7 @@ android {
 	}
 
 	defaultConfig {
-		applicationId = "org.vita3k.emulator"
+		applicationId = "org.vita3k.emulator.brnative"
 		minSdk = 28
 		targetSdk = 37
 		versionCode = 21
