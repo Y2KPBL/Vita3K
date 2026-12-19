@@ -291,27 +291,26 @@ static float apply_trigger_deadzone(float tilt, const float deadzone) {
 static void update_virtual_trigger_tilt(MotionState &state, CtrlState &ctrl_state, const Config &config, const uint64_t timestamp) {
     const auto &settings = config.current_config;
     const float deadzone = std::clamp(settings.trigger_tilt_deadzone, 0.0f, 0.95f);
-    const float sensitivity = std::clamp(settings.trigger_tilt_sensitivity, 0.0f, 4.0f);
-    const float max_roll = std::clamp(settings.trigger_tilt_max_angle_degrees, 0.0f, 85.0f) * std::numbers::pi_v<float> / 180.0f;
+    const float sensitivity = std::clamp(settings.trigger_tilt_sensitivity, 0.0f, 5.0f);
+    const float max_roll = std::clamp(settings.trigger_tilt_max_angle_degrees, 0.0f, 90.0f) * (std::numbers::pi_v<float> / 180.0f);
     const float smoothing = std::clamp(settings.trigger_tilt_smoothing, 0.0f, 60.0f);
 
     float left_trigger = 0.0f;
     float right_trigger = 0.0f;
     {
-                {
         const std::lock_guard lock(ctrl_state.mutex);
         const auto &axis_binds = config.controller_axis_binds;
         const SDL_GamepadAxis lt_axis = (axis_binds.size() >= 6) ? static_cast<SDL_GamepadAxis>(axis_binds[4]) : SDL_GAMEPAD_AXIS_LEFT_TRIGGER;
         const SDL_GamepadAxis rt_axis = (axis_binds.size() >= 6) ? static_cast<SDL_GamepadAxis>(axis_binds[5]) : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
         for (const auto &[_, controller] : ctrl_state.controllers) {
-            left_trigger = std::max(left_trigger, trigger_axis_to_unit(SDL_GetGamepadAxis(controller, lt_axis)));
-            right_trigger = std::max(right_trigger, trigger_axis_to_unit(SDL_GetGamepadAxis(controller, rt_axis)));
+            left_trigger = std::max(left_trigger, trigger_axis_to_unit(SDL_GetGamepadAxis(controller.controller.get(), lt_axis)));
+            right_trigger = std::max(right_trigger, trigger_axis_to_unit(SDL_GetGamepadAxis(controller.controller.get(), rt_axis)));
         }
     }
 
     const float elapsed_seconds = state.last_virtual_tilt_timestamp == 0
         ? (1.0f / 60.0f)
-        : std::clamp(static_cast<float>(timestamp - state.last_virtual_tilt_timestamp) / 1'000'000.0f, 0.0f, 0.1f);
+        : std::clamp(static_cast<float>(timestamp - state.last_virtual_tilt_timestamp) / 1000000.0f, 1.0f / 1000.0f, 0.25f);
 
     float tilt = apply_trigger_deadzone((right_trigger - left_trigger) * sensitivity, deadzone);
     tilt = std::clamp(tilt, -1.0f, 1.0f);
@@ -333,9 +332,10 @@ static void update_virtual_trigger_tilt(MotionState &state, CtrlState &ctrl_stat
     // Use the existing quaternion coordinate conversion in get_orientation().
     state.motion_data.SetAcceleration({
         std::sin(state.virtual_tilt_roll_radians), 0.0f, -std::cos(state.virtual_tilt_roll_radians) });
-    state.motion_data.SetQuaternion({ { 0.0f, 0.0f, -std::cos(state.virtual_tilt_roll_radians / 2.0f) }, -std::sin(state.virtual_tilt_roll_radians / 2.0f) });
+    state.motion_data.SetQuaternion({ 0.0f, 0.0f, -std::sin(state.virtual_tilt_roll_radians * 0.5f), std::cos(state.virtual_tilt_roll_radians * 0.5f) });
     state.last_updated_accel_timestamp = timestamp;
     state.last_updated_gyro_timestamp = timestamp;
+    state.last_virtual_tilt_timestamp = timestamp;
 }
 
 void refresh_motion(MotionState &state, CtrlState &ctrl_state, const Config &config) {
