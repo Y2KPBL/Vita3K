@@ -349,7 +349,7 @@ static float apply_trigger_deadzone(float tilt, const float deadzone) {
     state.last_updated_gyro_timestamp = timestamp;
     state.last_virtual_tilt_timestamp = timestamp;
     }
- }
+
 void refresh_motion(MotionState &state, CtrlState &ctrl_state, const Config &config) {
     const std::lock_guard lock(state.mutex);
     if (!state.is_sampling)
