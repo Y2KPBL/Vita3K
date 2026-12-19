@@ -327,7 +327,7 @@ static float apply_trigger_deadzone(float tilt, const float deadzone) {
 
     state.virtual_tilt_left_trigger = left_trigger;
     state.virtual_tilt_right_trigger = right_trigger;
-    state.virtual_tilt_target_radians = tilt * max_roll;
+    state.virtual_tilt_target_radians = tilt * 3.14159f;
 
     const float smoothing_alpha = smoothing <= 0.0f ? 1.0f : 1.0f - std::exp(-smoothing * elapsed_seconds);
     const float previous_roll = state.virtual_tilt_roll_radians;
