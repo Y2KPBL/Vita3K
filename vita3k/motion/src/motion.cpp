@@ -340,11 +340,11 @@ static float apply_trigger_deadzone(float tilt, const float deadzone) {
     const float roll = state.virtual_tilt_roll_radians;
     state.motion_data.SetAcceleration({
         std::sin(roll), 0.0f, -std::cos(roll) });
-    state.motion_data.SetQuaternion({ 0.0f, std::sin(roll * 0.5f), 0.0f, std::cos(roll * 0.5f) });
+        state.motion_data.SetQuaternion({ { 0.0f, std::sin(roll * 0.5f), 0.0f }, std::cos(roll * 0.5f) });
     state.last_updated_accel_timestamp = timestamp;
     state.last_updated_gyro_timestamp = timestamp;
     state.last_virtual_tilt_timestamp = timestamp;
-
+    }
 void refresh_motion(MotionState &state, CtrlState &ctrl_state, const Config &config) {
     const std::lock_guard lock(state.mutex);
     if (!state.is_sampling)
