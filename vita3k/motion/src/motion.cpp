@@ -27,6 +27,10 @@
 #include <numbers>
 #include <algorithm>
 #include <cmath>
+#include <atomic>
+std::atomic<float> g_virtual_overlay_lt{ 0.0f };
+std::atomic<float> g_virtual_overlay_rt{ 0.0f };
+
 void set_display_rotation(MotionState &state, int rotation) {
     state.device_native_rotation = static_cast<DeviceRotation>(rotation);
 }
@@ -295,9 +299,9 @@ static float apply_trigger_deadzone(float tilt, const float deadzone) {
     const float max_roll = std::clamp(settings.trigger_tilt_max_angle_degrees, 0.0f, 90.0f) * (std::numbers::pi_v<float> / 180.0f);
     const float smoothing = std::clamp(settings.trigger_tilt_smoothing, 0.0f, 60.0f);
 
-    float left_trigger = 0.0f;
-    float right_trigger = 0.0f;
-    {
+        float left_trigger = g_virtual_overlay_lt.load(std::memory_order_relaxed);
+    float right_trigger = g_virtual_overlay_rt.load(std::memory_order_relaxed);
+     
             const std::lock_guard lock(ctrl_state.mutex);
     const auto &axis_binds = config.controller_axis_binds;
     const SDL_GamepadAxis lt_axis = (axis_binds.size() >= 6) ? static_cast<SDL_GamepadAxis>(axis_binds[4]) : SDL_GAMEPAD_AXIS_LEFT_TRIGGER;
