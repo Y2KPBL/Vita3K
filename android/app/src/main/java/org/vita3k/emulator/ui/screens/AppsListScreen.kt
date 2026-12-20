@@ -106,7 +106,9 @@ fun AppsListScreen(
     onCheckForUpdates: () -> Unit,
     onDismissUpdateCheckResult: () -> Unit,
     onRefresh: () -> Unit,
-    onInstallClick: () -> Unit,
+        onInstallClick: () -> Unit,
+    onDownloadMainFirmware: () -> Unit = {},
+    onDownloadFontPackage: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenTrophyManager: () -> Unit = {},
     onOpenUserManagement: () -> Unit = {},
@@ -251,12 +253,14 @@ fun AppsListScreen(
                                 title = stringResource(R.string.apps_list_empty_search, searchQuery)
                             )
                         }
-                        !firmwareInstallState.hasRequiredComponents -> {
+                                                !firmwareInstallState.hasRequiredComponents -> {
                             FirmwareMissingEmptyState(
                                 firmwareInstallState = firmwareInstallState,
-                                onInstallClick = onInstallClick
+                                onInstallClick = onInstallClick,
+                                onDownloadMainFirmware = onDownloadMainFirmware,
+                                onDownloadFontPackage = onDownloadFontPackage
                             )
-                        }
+                       }
                         else -> {
                             AppsEmptyState(
                                 title = stringResource(R.string.apps_list_empty_no_apps),
@@ -541,10 +545,13 @@ private fun AppsEmptyState(
 @Composable
 private fun FirmwareMissingEmptyState(
     firmwareInstallState: FirmwareInstallState,
-    onInstallClick: () -> Unit
+    onInstallClick: () -> Unit,
+    onDownloadMainFirmware: () -> Unit,
+    onDownloadFontPackage: () -> Unit
 ) {
+    val missing = firmwareInstallState.components.missingRequiredComponentsInOrder
     val missingLabels = remember(firmwareInstallState) {
-        firmwareInstallState.components.missingRequiredComponentsInOrder.map(::firmwareComponentLabelRes)
+        missing.map(::firmwareComponentLabelRes)
     }
 
     Surface(
@@ -586,7 +593,7 @@ private fun FirmwareMissingEmptyState(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.apps_list_empty_firmware_missing_list_title),
+                        text = stringResource(R.string.apps_list_empty_firmware_missing),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -599,8 +606,27 @@ private fun FirmwareMissingEmptyState(
                     }
                 }
             }
-            FilledTonalButton(onClick = onInstallClick) {
-                Text(stringResource(R.string.apps_list_install_firmware))
+            if (FirmwareComponent.Main in missing) {
+                Button(
+                    onClick = onDownloadMainFirmware,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Baixar e Instalar Firmware")
+                }
+            }
+            if (FirmwareComponent.FontPackage in missing) {
+                Button(
+                    onClick = onDownloadFontPackage,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Baixar e Instalar Fontes")
+                }
+            }
+            OutlinedButton(
+                onClick = onInstallClick,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Selecionar Arquivo Manualmente")
             }
         }
     }
