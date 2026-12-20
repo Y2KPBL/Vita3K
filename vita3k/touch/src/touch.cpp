@@ -147,8 +147,8 @@ void touch_vsync_update(EmuEnvState &emuenv) {
 #else
     constexpr bool on_android = false;
 #endif
-        const bool assist_active = emuenv.cfg.gamepad_touch_assist && g_touch_assist_b_held.load(std::memory_order_relaxed);
-
+        const bool assist_active = g_touch_assist_b_held.load(std::memory_order_relaxed);
+    
     if (assist_active) {
         static float drag_x = 960.0f;
         static float drag_y = 544.0f;
@@ -196,7 +196,7 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             buffers[port].timeStamp = timestamp;
         }
         buffers[touch.touchscreen_port] = touch_data;
-    }
+        
     } else {
         const auto &ts = emuenv.touch;
         const bool allow_mouse_touch = ts.renderer_focused && !is_common_dialog_running(emuenv);
