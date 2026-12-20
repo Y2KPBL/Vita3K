@@ -289,13 +289,15 @@ fun AppNavigation(
                 onViewModeToggle = { appsListViewModel.toggleViewMode() },
                 onCheckForUpdates = { appsListViewModel.checkForUpdates() },
                 onDismissUpdateCheckResult = { appsListViewModel.dismissUpdateCheckResult() },
-                onRefresh = { appsListViewModel.refreshAppsList(syncCompatibility = true) },
-                onInstallClick = { installViewModel.showSheet() },
-                onOpenSettings = {
-                    navController.navigate(ROUTE_SETTINGS) {
-                        launchSingleTop = true
-                    }
-                },
+                                    onRefresh = { appsListViewModel.refreshAppsList(syncCompatibility = true) },
+                    onInstallClick = { installViewModel.showSheet() },
+                    onDownloadMainFirmware = { installViewModel.downloadAndInstallMainFirmware() },
+                    onDownloadFontPackage = { installViewModel.downloadAndInstallFontPackage() },
+                    onOpenSettings = {
+                        navController.navigate(ROUTE_SETTINGS) {
+                            launchSingleTop = true
+                        }
+                    },
                 onOpenTrophyManager = {
                     navController.navigate(ROUTE_TROPHIES) {
                         launchSingleTop = true
