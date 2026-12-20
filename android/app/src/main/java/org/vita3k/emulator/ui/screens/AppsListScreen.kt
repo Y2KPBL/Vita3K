@@ -666,7 +666,7 @@ private fun AppsListTitle(appVersion: String) {
 
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            text = stringResource(R.string.apps_list_app_title),
+            text = "batataV",
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
