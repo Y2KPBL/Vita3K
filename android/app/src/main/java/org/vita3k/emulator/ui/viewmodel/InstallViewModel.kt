@@ -108,26 +108,22 @@ class InstallViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun downloadAndInstallMainFirmware() {
-    downloadAndInstallPup(
-        url = "http://psv.update." +
-              "playstation.net/update/psv/image/2022_0209/" +
-              "rel_f2c7b12fe85496ec88a0391b514d6e3b/PSVUPDAT.PUP",
-        fileName = "PSVUPDAT.PUP",
-        label = "Firmware Principal"
-    )
-}
+        fun downloadAndInstallMainFirmware() {
+        downloadAndInstallPup(
+            url = "https://github.com/pabloramonoliveira1-hub/Vita3K/releases/download/firmware-v1/PSVUPDAT.PUP",
+            fileName = "PSVUPDAT.PUP",
+            label = "Firmware Principal"
+        )
+    }
 
-fun downloadAndInstallFontPackage() {
-    downloadAndInstallPup(
-        url = "http://psp2.update." +
-              "playstation.net/update/psp2/image/2016_0804/" +
-              "sd_80cefcda06707796a040648aea38da0f/PSP2UPDAT.PUP",
-        fileName = "PSP2UPDAT.PUP",
-        label = "Pacote de Fontes"
-    )
-}
-
+    fun downloadAndInstallFontPackage() {
+        downloadAndInstallPup(
+            url = "https://github.com/pabloramonoliveira1-hub/Vita3K/releases/download/firmware-v1/PSP2UPDAT.PUP,
+            fileName = "PSP2UPDAT.PUP",
+            label = "Pacote de Fontes"
+        )
+    }
+    
 private fun downloadAndInstallPup(url: String, fileName: String, label: String) {
     if (installing) return
     InstallServiceController.clearResult()
