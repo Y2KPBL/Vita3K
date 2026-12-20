@@ -593,7 +593,7 @@ private fun FirmwareMissingEmptyState(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.apps_list_empty_firmware_missing),
+                        text = "Componentes ausentes:",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
