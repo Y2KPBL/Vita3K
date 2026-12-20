@@ -83,9 +83,10 @@ fun AppNavigation(
     var showArchiveSourceDialog by remember { mutableStateOf(false) }
     var showStandaloneLicenseDialog by remember { mutableStateOf(false) }
     val startDestination by produceState<String?>(initialValue = null, key1 = context) {
-        value = if (AppStorage.isInitialSetupCompleted(context)) ROUTE_APPS_LIST else ROUTE_INITIAL_SETUP
+    AppStorage.setInitialSetupCompleted(context, true)
+    value = ROUTE_APPS_LIST
     }
-
+    
     ImmersiveLandscapeEffect(activity = activity, enabled = trophyRouteActive)
 
     LaunchedEffect(appsListViewModel.initialized) {
