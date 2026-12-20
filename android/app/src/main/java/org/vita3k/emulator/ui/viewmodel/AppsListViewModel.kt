@@ -229,7 +229,7 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
 
     fun checkForUpdates(manual: Boolean = true) {
     return
-    if (updateCheckProgress) {
+    if (updateCheckInProgress) {
             if (manual) {
                 updateCheckResult = UpdateCheckResult(
                     status = UpdateCheckStatus.Failed,
