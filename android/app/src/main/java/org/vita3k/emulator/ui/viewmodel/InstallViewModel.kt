@@ -13,6 +13,10 @@ import org.vita3k.emulator.InstallServiceController
 import org.vita3k.emulator.R
 import org.vita3k.emulator.data.InstallRepository
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.URL
+
 
 enum class InstallType {
     FIRMWARE, PKG, ARCHIVE, LICENSE
@@ -103,6 +107,72 @@ class InstallViewModel(application: Application) : AndroidViewModel(application)
             }
         }
     }
+
+    fun downloadAndInstallMainFirmware() {
+    downloadAndInstallPup(
+        url = "http://psv.update." +
+              "playstation.net/update/psv/image/2022_0209/" +
+              "rel_f2c7b12fe85496ec88a0391b514d6e3b/PSVUPDAT.PUP",
+        fileName = "PSVUPDAT.PUP",
+        label = "Firmware Principal"
+    )
+}
+
+fun downloadAndInstallFontPackage() {
+    downloadAndInstallPup(
+        url = "http://psp2.update." +
+              "playstation.net/update/psp2/image/2016_0804/" +
+              "sd_80cefcda06707796a040648aea38da0f/PSP2UPDAT.PUP",
+        fileName = "PSP2UPDAT.PUP",
+        label = "Pacote de Fontes"
+    )
+}
+
+private fun downloadAndInstallPup(url: String, fileName: String, label: String) {
+    if (installing) return
+    InstallServiceController.clearResult()
+    installResult = null
+    installing = true
+    progress = 0
+    statusMessage = "Baixando $label..."
+
+    viewModelScope.launch {
+        try {
+            val destFile = File(getApplication<Application>().cacheDir, fileName)
+            withContext(Dispatchers.IO) {
+                val connection = URL(url).openConnection()
+                connection.connectTimeout = 15000
+                connection.readTimeout = 30000
+                val totalBytes = connection.contentLength
+                connection.getInputStream().use { input ->
+                    destFile.outputStream().use { output ->
+                        val buffer = ByteArray(8192)
+                        var downloaded = 0L
+                        var read: Int
+                        while (input.read(buffer).also { read = it } != -1) {
+                            output.write(buffer, 0, read)
+                            downloaded += read
+                            if (totalBytes > 0) {
+                                val pct = ((downloaded * 100) / totalBytes).toInt()
+                                withContext(Dispatchers.Main) {
+                                    progress = pct
+                                    statusMessage = "Baixando $label ($pct%)..."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            installFirmware(destFile.absolutePath)
+        } catch (e: Exception) {
+            installing = false
+            installResult = InstallResult(
+                status = InstallResultStatus.ERROR,
+                message = "Falha ao baixar $label: ${e.message ?: "Erro de rede"}"
+            )
+        }
+    }
+}
 
     fun installFirmware(path: String) {
         InstallServiceController.clearResult()
