@@ -356,7 +356,18 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
             apply_controller(emuenv, &buttons, axes.data(), controller.controller.get(), is_v2);
         }
     }
-
+    const bool front_touch_enabled = (emuenv.touch.touch_mode[SCE_TOUCH_PORT_FRONT] == SCE_TOUCH_SAMPLING_STATE_START);
+    if (emuenv.cfg.current_config.gamepad_touch_assist && front_touch_enabled && (port == 1)) {
+        const bool circle_held = (buttons & SCE_CTRL_CIRCLE) != 0;
+        update_gamepad_touch_assist(emuenv.touch, circle_held, axes[0], axes[1]);
+        if (circle_held) {
+            buttons &= ~SCE_CTRL_CIRCLE;
+            axes[0] = 0.0f;
+            axes[1] = 0.0f;
+        }
+    } else {
+        update_gamepad_touch_assist(emuenv.touch, false, 0.0f, 0.0f);
+    }
     reset_axes();
 }
 
