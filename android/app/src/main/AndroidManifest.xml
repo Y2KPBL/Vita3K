@@ -92,6 +92,7 @@
          The requestLegacyExternalStorage parameter only has an effect when running on Android <= 10
     -->
     <application android:name=".Vita3KApplication"
+                         android:usesCleartextTraffic="true"
                 android:label="batataV"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true"
