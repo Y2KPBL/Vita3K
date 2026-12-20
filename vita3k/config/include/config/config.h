@@ -199,7 +199,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
         code(std::string, "user-id", std::string{}, user_id) \
     code(bool, "user-auto-connect", false, auto_user_login)                                             \
     code(std::string, "user-lang", std::string{}, user_lang)                                            \
-    code(bool, "show-welcome", true, show_welcome)                                                      \
+    code(bool, "show-welcome", false, show_welcome)
     code(bool, "warn-missing-firmware", true, warn_missing_firmware)                                    \
     code(bool, "check-for-updates", true, check_for_updates)                                            \
     code(int, "check-for-updates-mode", static_cast<int>(UPDATE_STARTUP_PROMPT), check_for_updates_mode)\
