@@ -24,6 +24,7 @@
 #include <display/state.h>
 #include <kernel/state.h>
 #include <touch/functions.h>
+#include <touch/state.h>
 #include <util/log.h>
 
 #include <algorithm>
