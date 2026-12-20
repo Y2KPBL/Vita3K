@@ -146,13 +146,13 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(bool, "archive-log", false, archive_log)                                                       \
     code(std::string, "backend-renderer", "Vulkan", backend_renderer)                                   \
     code(std::string, "custom-driver-name", "", custom_driver_name)                                     \
-    code(bool, "turbo-mode", false, turbo_mode)                                                         \
+    code(bool, "turbo-mode", true, turbo_mode)                                                         \
     code(int, "gpu-idx", 0, gpu_idx)                                                                    \
     code(bool, "high-accuracy", false, high_accuracy)                                                   \
-    code(float, "resolution-multiplier", 1.0f, resolution_multiplier)                                   \
+    code(float, "resolution-multiplier", 0.65f, resolution_multiplier)                                   \
     code(bool, "disable-surface-sync", true, disable_surface_sync)                                      \
-    code(std::string, "screen-filter", "Bilinear", screen_filter)                                       \
-    code(bool, "v-sync", true, v_sync)                                                                  \
+    code(std::string, "screen-filter", "FSR", screen_filter)                                       \
+    code(bool, "v-sync", false, v_sync)                                                                  \
     code(int, "anisotropic-filtering", 1, anisotropic_filtering)                                        \
     code(bool, "texture-cache", true, texture_cache)                                                    \
     code(bool, "async-pipeline-compilation", true, async_pipeline_compilation)                          \
@@ -161,11 +161,11 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(bool, "import-textures", false, import_textures)                                               \
     code(bool, "export-textures", false, export_textures)                                               \
     code(bool, "export-as-png", true, export_as_png)                                                    \
-    code(std::string, "memory-mapping", "double-buffer", memory_mapping)                                \
+    code(std::string, "memory-mapping", "native", memory_mapping)
     code(bool, "boot-apps-full-screen", false, boot_apps_full_screen)                                   \
     code(bool, "enable-cheats", true, enable_cheats)                                                    \
     code(bool, "show-live-area-screen", false, show_live_area_screen)                                   \
-    code(std::string, "audio-backend", "SDL", audio_backend)                                            \
+    code(std::string, "audio-backend", "cubeb", audio_backend)                                            \
     code(int, "audio-volume", 100, audio_volume)                                                        \
     code(bool, "ngs-enable", true, ngs_enable)                                                          \
     code(int, "sys-button", static_cast<int>(SCE_SYSTEM_PARAM_ENTER_BUTTON_CROSS), sys_button)          \
@@ -177,7 +177,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(int, "delay-background", 4, delay_background)                                                  \
     code(int, "delay-start", 30, delay_start)                                                           \
     code(float, "background-alpha", .300f, background_alpha)                                            \
-    code(int, "log-level", 0 /*SPDLOG_LEVEL_TRACE*/, log_level)                                         \
+    code(int, "log-level", 5 /*SPDLOG_LEVEL_TRACE*/, log_level)                                         \
     code(bool, "cpu-opt", true, cpu_opt)                                                                \
     code(std::string, "pref-path", std::string{}, vita_fs_path)                                         \
     code(bool, "discord-rich-presence", true, discord_rich_presence)                                    \
@@ -192,7 +192,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(float, "trigger-tilt-max-angle-degrees", 95.0f, trigger_tilt_max_angle_degrees) \
     code(float, "trigger-tilt-sensitivity", 1.0f, trigger_tilt_sensitivity) \
     code(float, "trigger-tilt-deadzone", 0.05f, trigger_tilt_deadzone) \
-    code(float, "trigger-tilt-smoothing", 10.0f, trigger_tilt_smoothing) \
+    code(float, "trigger-tilt-smoothing", -4.0f, trigger_tilt_smoothing) \
     code(bool, "trigger-tilt-invert", false, trigger_tilt_invert) \
     code(float, "controller-analog-multiplier", 1.0f, controller_analog_multiplier) \
     CONFIG_KEYBOARD(code) \
