@@ -192,11 +192,10 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(float, "trigger-tilt-max-angle-degrees", 95.0f, trigger_tilt_max_angle_degrees) \
     code(float, "trigger-tilt-sensitivity", 1.0f, trigger_tilt_sensitivity) \
     code(float, "trigger-tilt-deadzone", 0.05f, trigger_tilt_deadzone) \
-    code(float, "trigger-tilt-smoothing", -4.0f, trigger_tilt_smoothing) \
+        code(float, "trigger-tilt-smoothing", -4.0f, trigger_tilt_smoothing) \
     code(bool, "trigger-tilt-invert", false, trigger_tilt_invert) \
-    code(float, "controller-analog-multiplier", 1.0f, controller_analog_multiplier) \
-    CONFIG_KEYBOARD(code) \
-        code(std::string, "user-id", std::string{}, user_id) \
+    code(bool, "gamepad-touch-assist", true, gamepad_touch_assist) \
+        code(float, "controller-analog-multiplier", 1.0f, controller_analog_multiplier) \
     code(bool, "user-auto-connect", false, auto_user_login)                                             \
     code(std::string, "user-lang", std::string{}, user_lang)                                            \
     code(bool, "show-welcome", false, show_welcome) \
