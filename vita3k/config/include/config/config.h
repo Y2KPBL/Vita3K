@@ -161,7 +161,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(bool, "import-textures", false, import_textures)                                               \
     code(bool, "export-textures", false, export_textures)                                               \
     code(bool, "export-as-png", true, export_as_png)                                                    \
-    code(std::string, "memory-mapping", "native", memory_mapping)
+    code(std::string, "memory-mapping", "native", memory_mapping) \
     code(bool, "boot-apps-full-screen", false, boot_apps_full_screen)                                   \
     code(bool, "enable-cheats", true, enable_cheats)                                                    \
     code(bool, "show-live-area-screen", false, show_live_area_screen)                                   \
