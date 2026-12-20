@@ -301,6 +301,7 @@ static float apply_trigger_deadzone(float tilt, const float deadzone) {
 
         float left_trigger = g_virtual_overlay_lt.load(std::memory_order_relaxed);
     float right_trigger = g_virtual_overlay_rt.load(std::memory_order_relaxed);
+         const bool is_touch_tilt = (left_trigger > 0.0f) || (right_trigger > 0.0f);
      
             const std::lock_guard lock(ctrl_state.mutex);
     const auto &axis_binds = config.controller_axis_binds;
@@ -331,7 +332,8 @@ static float apply_trigger_deadzone(float tilt, const float deadzone) {
 
     state.virtual_tilt_left_trigger = left_trigger;
     state.virtual_tilt_right_trigger = right_trigger;
-    state.virtual_tilt_target_radians = tilt * 1.658f;
+        const float max_angle_rad = is_touch_tilt ? 1.92f : 1.658f;
+    state.virtual_tilt_target_radians = tilt * max_angle_rad;
 
         const float smoothing_alpha = 1.0f - std::exp(-4.0f * elapsed_seconds);
     const float previous_roll = state.virtual_tilt_roll_radians;
