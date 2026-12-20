@@ -37,6 +37,10 @@ struct TouchState {
     static constexpr SceInt16 initial_pinch_dist = 300;
     SceInt16 pinch_dist = initial_pinch_dist;
     SceInt16 pinch_speed = 40;
+    std::atomic<bool> gamepad_touch_active{ false };
+    std::atomic<float> gamepad_touch_x{ 960.0f };
+    std::atomic<float> gamepad_touch_y{ 544.0f };
+    uint32_t gamepad_touch_phase = 0;
 
     void reset_runtime() {
         touch_mode[0] = SCE_TOUCH_SAMPLING_STATE_STOP;
@@ -71,5 +75,9 @@ struct TouchState {
         old_pinch_behavior = false;
         pinch_dist = initial_pinch_dist;
         pinch_speed = 40;
+                gamepad_touch_active = false;
+        gamepad_touch_x = 960.0f;
+        gamepad_touch_y = 544.0f;
+        gamepad_touch_phase = 0;
     }
 };
