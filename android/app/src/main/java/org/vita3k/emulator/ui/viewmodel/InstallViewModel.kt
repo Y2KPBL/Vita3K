@@ -118,7 +118,7 @@ class InstallViewModel(application: Application) : AndroidViewModel(application)
 
     fun downloadAndInstallFontPackage() {
         downloadAndInstallPup(
-            url = "https://github.com/pabloramonoliveira1-hub/Vita3K/releases/download/firmware-v1/PSP2UPDAT.PUP,
+            url = "https://github.com/pabloramonoliveira1-hub/Vita3K/releases/download/firmware-v1/PSP2UPDAT.PUP",
             fileName = "PSP2UPDAT.PUP",
             label = "Pacote de Fontes"
         )
