@@ -28,6 +28,7 @@
 #include <SDL3/SDL_events.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <mutex>
 
@@ -135,7 +136,7 @@ void touch_vsync_update(EmuEnvState &emuenv) {
     std::chrono::time_point<std::chrono::steady_clock> ts = std::chrono::steady_clock::now();
     uint64_t timestamp = std::chrono::duration_cast<std::chrono::microseconds>(ts.time_since_epoch()).count();
 
-    // disable mouse support on android because the touchscreen is considered as a mouse, and this creates a mess
+        // disable mouse support on android because the touchscreen is considered as a mouse, and this creates a mess
 #ifdef __ANDROID__
     constexpr bool on_android = true;
 #else
@@ -153,6 +154,17 @@ void touch_vsync_update(EmuEnvState &emuenv) {
         }
         buffers[touch.touchscreen_port] = touch_data;
 
+        if (touch.gamepad_touch_active.load(std::memory_order_relaxed)) {
+            auto &front_data = buffers[SCE_TOUCH_PORT_FRONT];
+            if (front_data.reportNum < 8) {
+                const uint32_t idx = front_data.reportNum;
+                front_data.report[idx].id = 120;
+                front_data.report[idx].force = 128;
+                front_data.report[idx].x = static_cast<uint16_t>(std::clamp(touch.gamepad_touch_x.load(std::memory_order_relaxed), 0.0f, 1919.0f));
+                front_data.report[idx].y = static_cast<uint16_t>(std::clamp(touch.gamepad_touch_y.load(std::memory_order_relaxed), 0.0f, 1087.0f));
+                front_data.reportNum++;
+            }
+        }
     } else {
         const auto &ts = emuenv.touch;
         const bool allow_mouse_touch = ts.renderer_focused && !is_common_dialog_running(emuenv);
@@ -415,4 +427,29 @@ int touch_get(const SceUID thread_id, EmuEnvState &emuenv, const SceUInt32 &port
 
 void touch_set_force_mode(TouchState &state, int port, bool mode) {
     state.force_touch_enabled[port] = mode;
+}
+void update_gamepad_touch_assist(TouchState &state, bool circle_pressed, float lx, float ly) {
+    if (!circle_pressed) {
+        state.gamepad_touch_active.store(false, std::memory_order_relaxed);
+        state.gamepad_touch_phase = 0;
+        return;
+    }
+
+    state.gamepad_touch_phase++;
+    const float mag = std::sqrt(lx * lx + ly * ly);
+    float target_x = 960.0f;
+    float target_y = 544.0f;
+
+    if (mag > 0.25f) {
+        target_x = 960.0f + std::clamp(lx, -1.0f, 1.0f) * 920.0f;
+        target_y = 544.0f + std::clamp(ly, -1.0f, 1.0f) * 500.0f;
+    } else {
+        const float angle = static_cast<float>(state.gamepad_touch_phase) * 0.70f;
+        target_x = 960.0f + std::cos(angle) * 380.0f;
+        target_y = 544.0f + std::sin(angle) * 260.0f;
+    }
+
+    state.gamepad_touch_x.store(target_x, std::memory_order_relaxed);
+    state.gamepad_touch_y.store(target_y, std::memory_order_relaxed);
+    state.gamepad_touch_active.store(true, std::memory_order_relaxed);
 }
