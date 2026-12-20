@@ -399,9 +399,6 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
 }
     }
 
-    reset_axes();
-}
-
 SceUInt32 ctrl_peek_buttons(EmuEnvState &emuenv, int port) {
     SceUInt32 buttons = 0;
     SceUInt8 lx, ly, rx, ry;
