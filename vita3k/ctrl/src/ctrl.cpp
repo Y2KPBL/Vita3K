@@ -347,12 +347,11 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
     float phys_lx = 0.0f;
     float phys_ly = 0.0f;
 
-    if (emuenv.cfg.current_config.pstv_mode) {
+        if (emuenv.cfg.current_config.pstv_mode) {
         if (port == 1) {
             apply_keyboard(&buttons, axes.data(), is_v2, emuenv);
         }
         for (const auto &[_, controller] : state.controllers) {
-                for (const auto &[_, controller] : state.controllers) {
             if (controller.port + 1 == port) {
                 uint32_t pad_buttons = 0;
                 std::array<float, 4> pad_axes{};
@@ -405,8 +404,7 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
             }
         }
     }
-
-    if (port == 1) {
+    
         static bool prev_l1_pressed = false;
         if (emuenv.cfg.gamepad_touch_assist) {
             if (phys_l1_pressed && !prev_l1_pressed) {
