@@ -157,18 +157,21 @@ void touch_vsync_update(EmuEnvState &emuenv) {
     static uint64_t b_press_start_us = 0;
     static int tickle_step = 0;
 
-    if (murfy_active) {
+        if (murfy_active) {
+        static int re_tap_frames = 0;
+
         const float lx = g_touch_assist_lx.load(std::memory_order_relaxed);
         const float ly = g_touch_assist_ly.load(std::memory_order_relaxed);
         const bool stick_moved = (std::abs(lx) > 0.15f || std::abs(ly) > 0.15f);
 
         if (stick_moved) {
             cursor_x = std::clamp(cursor_x + lx * 28.0f, 80.0f, 1840.0f);
-            cursor_y = std::clamp(cursor_y + ly * 22.0f, 60.0f, 1028.0f);
+            cursor_y = std::clamp(cursor_y + ly * 22.0f, 60.0f, 1020.0f);
         }
 
         if (b_held && !prev_b_held) {
             b_press_start_us = timestamp;
+            re_tap_frames = 2;
             tickle_step = 0;
         }
         prev_b_held = b_held;
@@ -180,16 +183,18 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             buffers[port].timeStamp = timestamp;
         }
 
-        if (b_held) {
+        if (re_tap_frames > 0) {
+            re_tap_frames--;
+        } else {
             float touch_x = cursor_x;
             float touch_y = cursor_y;
-            const bool is_holding = (timestamp - b_press_start_us) > 180000ULL;
+            const bool is_holding = b_held && ((timestamp - b_press_start_us) >= 180000);
 
             if (is_holding && !stick_moved) {
                 constexpr float two_pi = 6.28318530718f;
                 const float angle = (static_cast<float>(tickle_step) / 12.0f) * two_pi;
                 touch_x = std::clamp(cursor_x + std::cos(angle) * 14.0f, 80.0f, 1840.0f);
-                touch_y = std::clamp(cursor_y + std::sin(angle) * 14.0f, 60.0f, 1028.0f);
+                touch_y = std::clamp(cursor_y + std::sin(angle) * 14.0f, 60.0f, 1020.0f);
                 tickle_step = (tickle_step + 1) % 12;
             }
 
@@ -203,6 +208,7 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             buffers[SCE_TOUCH_PORT_FRONT] = touch_data;
         }
     } else {
+            
         prev_b_held = false;
         tickle_step = 0;
 
