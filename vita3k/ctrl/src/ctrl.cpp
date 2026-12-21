@@ -369,7 +369,7 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
             for (int i = 0; i < 4; ++i) {
                 axes[i] += pad_axes[i];
             }
-        }
+                
     } else if (port == 1) {
         apply_keyboard(&buttons, axes.data(), is_v2, emuenv);
         for (const auto &[_, controller] : state.controllers) {
