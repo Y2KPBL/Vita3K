@@ -148,17 +148,24 @@ void touch_vsync_update(EmuEnvState &emuenv) {
 #else
     constexpr bool on_android = false;
 #endif
-            const bool murfy_active = g_murfy_mode_active.load(std::memory_order_relaxed);
+                const bool murfy_active = g_murfy_mode_active.load(std::memory_order_relaxed);
     const bool b_held = g_touch_assist_b_held.load(std::memory_order_relaxed);
 
+    static bool prev_murfy_active = false;
     static float cursor_x = 960.0f;
     static float cursor_y = 544.0f;
     static bool prev_b_held = false;
     static uint64_t b_press_start_us = 0;
     static int tickle_step = 0;
+    static int invoke_tap_frames = 0;
 
-        if (murfy_active) {
-        static int re_tap_frames = 0;
+    if (murfy_active) {
+        if (!prev_murfy_active) {
+            cursor_x = 960.0f;
+            cursor_y = 544.0f;
+            invoke_tap_frames = 8;
+        }
+        prev_murfy_active = true;
 
         const float lx = g_touch_assist_lx.load(std::memory_order_relaxed);
         const float ly = g_touch_assist_ly.load(std::memory_order_relaxed);
@@ -171,7 +178,6 @@ void touch_vsync_update(EmuEnvState &emuenv) {
 
         if (b_held && !prev_b_held) {
             b_press_start_us = timestamp;
-            re_tap_frames = 2;
             tickle_step = 0;
         }
         prev_b_held = b_held;
@@ -183,13 +189,16 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             buffers[port].timeStamp = timestamp;
         }
 
-        if (re_tap_frames > 0) {
-            re_tap_frames--;
-        } else {
-            float touch_x = cursor_x;
-            float touch_y = cursor_y;
-            const bool is_holding = b_held && ((timestamp - b_press_start_us) >= 180000);
+        bool send_touch = false;
+        float touch_x = cursor_x;
+        float touch_y = cursor_y;
 
+        if (invoke_tap_frames > 0) {
+            invoke_tap_frames--;
+            send_touch = true;
+        } else if (b_held) {
+            send_touch = true;
+            const bool is_holding = ((timestamp - b_press_start_us) >= 180000);
             if (is_holding && !stick_moved) {
                 constexpr float two_pi = 6.28318530718f;
                 const float angle = (static_cast<float>(tickle_step) / 12.0f) * two_pi;
@@ -197,7 +206,9 @@ void touch_vsync_update(EmuEnvState &emuenv) {
                 touch_y = std::clamp(cursor_y + std::sin(angle) * 14.0f, 60.0f, 1020.0f);
                 tickle_step = (tickle_step + 1) % 12;
             }
+        }
 
+        if (send_touch) {
             SceTouchData touch_data{};
             touch_data.timeStamp = timestamp;
             touch_data.reportNum = 1;
@@ -207,10 +218,15 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             touch_data.report[0].y = static_cast<uint16_t>(touch_y);
             buffers[SCE_TOUCH_PORT_FRONT] = touch_data;
         }
+
+        touch.touch_buffer_idx++;
+        touch.touch_buffer_idx %= MAX_TOUCH_BUFFER_SAVED;
+        touch.sample_count++;
     } else {
-            
+        prev_murfy_active = false;
         prev_b_held = false;
         tickle_step = 0;
+        invoke_tap_frames = 0;
 
         if (touch.finger_count > 0 || touch.touchpad_finger_count > 0 || on_android) {
             SceTouchData touch_data = touch.is_touchpad ? recover_touchpad_events(emuenv) : recover_touch_events(emuenv);
