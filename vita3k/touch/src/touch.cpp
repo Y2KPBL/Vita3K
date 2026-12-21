@@ -170,8 +170,7 @@ void touch_vsync_update(EmuEnvState &emuenv) {
         const float lx = g_touch_assist_lx.load(std::memory_order_relaxed);
         const float ly = g_touch_assist_ly.load(std::memory_order_relaxed);
         const bool stick_moved = (std::abs(lx) > 0.15f || std::abs(ly) > 0.15f);
-
-        if (stick_moved) {
+        
                 if (stick_moved) {
             cursor_x = std::clamp(cursor_x + lx * 28.0f, 80.0f, 1840.0f);
             cursor_y = std::clamp(cursor_y + ly * 22.0f, 60.0f, 1020.0f);
@@ -282,18 +281,6 @@ void touch_vsync_update(EmuEnvState &emuenv) {
                     (mouse_x - viewport.x) / viewport.w,
                     (mouse_y - viewport.y) / viewport.h
                 };
-
-                // a click anywhere in the displayed frame counts, even outside of the area the layout covers
-                if ((touch_pos_viewport.x >= 0) && (touch_pos_viewport.y >= 0) && (touch_pos_viewport.x < 1) && (touch_pos_viewport.y < 1)) {
-                    const SceFVector2 layout_pos = touch_to_layout(viewport, touch_pos_viewport.x, touch_pos_viewport.y);
-                    data->report[data->reportNum].x = to_panel_units(layout_pos.x, 1920);
-                    if (port == SCE_TOUCH_PORT_FRONT) {
-                        data->report[data->reportNum].y = to_panel_units(layout_pos.y, 1088);
-                    } else {
-                        data->report[data->reportNum].y = 108 + to_panel_units(layout_pos.y, 781);
-                    }
-                    data->report[data->reportNum].id = touch.curr_touch_id[port];
-                    ++data->reportNum;
                         
                     // a click anywhere in the displayed frame counts, even outside of the area, because apps may draw a larger area than 960x544
                     if ((touch_pos_viewport.x >= 0) && (touch_pos_viewport.y >= 0) && (touch_pos_viewport.x <= 1) && (touch_pos_viewport.y <= 1)) {
