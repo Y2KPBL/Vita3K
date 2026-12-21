@@ -352,21 +352,22 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
             apply_keyboard(&buttons, axes.data(), is_v2, emuenv);
         }
         for (const auto &[_, controller] : state.controllers) {
+                for (const auto &[_, controller] : state.controllers) {
             if (controller.port + 1 == port) {
                 uint32_t pad_buttons = 0;
                 std::array<float, 4> pad_axes{};
                 apply_controller(emuenv, &pad_buttons, pad_axes.data(), controller.controller.get(), is_v2);
-                if (pad_buttons & SCE_CTRL_L1) {
+                if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) {
                     phys_l1_pressed = true;
                 }
-                if (pad_buttons & SCE_CTRL_CIRCLE) {
+                if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_EAST) || (pad_buttons & SCE_CTRL_CIRCLE)) {
                     phys_b_pressed = true;
                 }
                 phys_lx = pad_axes[0];
                 phys_ly = pad_axes[1];
 
                 if (emuenv.cfg.gamepad_touch_assist && g_murfy_mode_active.load(std::memory_order_relaxed)) {
-                    pad_buttons &= ~(SCE_CTRL_L1 | SCE_CTRL_CIRCLE);
+                    pad_buttons &= ~(SCE_CTRL_L1 | SCE_CTRL_L2 | SCE_CTRL_CIRCLE);
                     pad_axes[0] = 0.0f;
                     pad_axes[1] = 0.0f;
                 }
@@ -383,17 +384,17 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
             uint32_t pad_buttons = 0;
             std::array<float, 4> pad_axes{};
             apply_controller(emuenv, &pad_buttons, pad_axes.data(), controller.controller.get(), is_v2);
-            if (pad_buttons & SCE_CTRL_L1) {
+            if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) {
                 phys_l1_pressed = true;
             }
-            if (pad_buttons & SCE_CTRL_CIRCLE) {
+            if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_EAST) || (pad_buttons & SCE_CTRL_CIRCLE)) {
                 phys_b_pressed = true;
             }
             phys_lx = pad_axes[0];
             phys_ly = pad_axes[1];
 
             if (emuenv.cfg.gamepad_touch_assist && g_murfy_mode_active.load(std::memory_order_relaxed)) {
-                pad_buttons &= ~(SCE_CTRL_L1 | SCE_CTRL_CIRCLE);
+                pad_buttons &= ~(SCE_CTRL_L1 | SCE_CTRL_L2 | SCE_CTRL_CIRCLE);
                 pad_axes[0] = 0.0f;
                 pad_axes[1] = 0.0f;
             }
