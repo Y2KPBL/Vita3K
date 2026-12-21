@@ -149,34 +149,35 @@ void touch_vsync_update(EmuEnvState &emuenv) {
 #endif
         const bool assist_active = g_touch_assist_b_held.load(std::memory_order_relaxed);
     
-    if (assist_active) {
+        if (assist_active) {
         static float drag_x = 960.0f;
         static float drag_y = 544.0f;
-        static int shake_phase = 0;
+        static int tickle_dir = 1;
 
         const float lx = g_touch_assist_lx.load(std::memory_order_relaxed);
         const float ly = g_touch_assist_ly.load(std::memory_order_relaxed);
         const bool stick_moved = (std::abs(lx) > 0.15f || std::abs(ly) > 0.15f);
+
+        float touch_x = drag_x;
+        float touch_y = drag_y;
+
+        if (stick_moved) {
+            drag_x = std::clamp(drag_x + lx * 32.0f, 80.0f, 1840.0f);
+            drag_y = std::clamp(drag_y + ly * 24.0f, 60.0f, 1028.0f);
+            touch_x = drag_x;
+            touch_y = drag_y;
+        } else {
+            tickle_dir = -tickle_dir;
+            touch_x = std::clamp(drag_x + tickle_dir * 18.0f, 80.0f, 1840.0f);
+        }
 
         SceTouchData touch_data{};
         touch_data.timeStamp = timestamp;
         touch_data.reportNum = 1;
         touch_data.report[0].id = 1;
         touch_data.report[0].force = 128;
-
-        if (stick_moved) {
-            drag_x = std::clamp(drag_x + lx * 32.0f, 80.0f, 1840.0f);
-            drag_y = std::clamp(drag_y + ly * 24.0f, 60.0f, 1028.0f);
-            touch_data.report[0].x = static_cast<uint16_t>(drag_x);
-            touch_data.report[0].y = static_cast<uint16_t>(drag_y);
-        } else {
-            drag_x = 960.0f;
-            drag_y = 544.0f;
-            shake_phase = (shake_phase + 1) % 8;
-            const float angle = shake_phase * 0.785398f;
-            touch_data.report[0].x = static_cast<uint16_t>(960.0f + std::cos(angle) * 140.0f);
-            touch_data.report[0].y = static_cast<uint16_t>(544.0f + std::sin(angle) * 140.0f);
-        }
+        touch_data.report[0].x = static_cast<uint16_t>(touch_x);
+        touch_data.report[0].y = static_cast<uint16_t>(touch_y);
 
         SceTouchData *buffers = touch.touch_buffers[(touch.touch_buffer_idx + 1) % MAX_TOUCH_BUFFER_SAVED];
         for (int port = 0; port < 2; port++) {
@@ -184,6 +185,7 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             buffers[port].reportNum = 0;
             buffers[port].timeStamp = timestamp;
         }
+
         buffers[SCE_TOUCH_PORT_FRONT] = touch_data;
     } else if (touch.finger_count > 0 || touch.touchpad_finger_count > 0 || on_android) {
         SceTouchData touch_data = touch.is_touchpad ? recover_touchpad_events(emuenv) : recover_touch_events(emuenv);
