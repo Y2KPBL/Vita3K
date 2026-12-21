@@ -31,6 +31,7 @@
 #include <atomic>
 #include <cmath>
 
+std::atomic<bool> g_murfy_mode_active{ false };
 std::atomic<bool> g_touch_assist_b_held{ false };
 std::atomic<float> g_touch_assist_lx{ 0.0f };
 std::atomic<float> g_touch_assist_ly{ 0.0f };
@@ -341,7 +342,8 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
             buttons ^= ~0;
     };
 
-        bool phys_b_pressed = false;
+            bool phys_l1_pressed = false;
+    bool phys_b_pressed = false;
     float phys_lx = 0.0f;
     float phys_ly = 0.0f;
 
@@ -354,13 +356,24 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
                 uint32_t pad_buttons = 0;
                 std::array<float, 4> pad_axes{};
                 apply_controller(emuenv, &pad_buttons, pad_axes.data(), controller.controller.get(), is_v2);
-                buttons |= pad_buttons;
-                for (int i = 0; i < 4; ++i)
-                    axes[i] += pad_axes[i];
+                if (pad_buttons & SCE_CTRL_L1) {
+                    phys_l1_pressed = true;
+                }
                 if (pad_buttons & SCE_CTRL_CIRCLE) {
                     phys_b_pressed = true;
-                    phys_lx = pad_axes[0];
-                    phys_ly = pad_axes[1];
+                }
+                phys_lx = pad_axes[0];
+                phys_ly = pad_axes[1];
+
+                if (emuenv.cfg.gamepad_touch_assist && g_murfy_mode_active.load(std::memory_order_relaxed)) {
+                    pad_buttons &= ~(SCE_CTRL_L1 | SCE_CTRL_CIRCLE);
+                    pad_axes[0] = 0.0f;
+                    pad_axes[1] = 0.0f;
+                }
+
+                buttons |= pad_buttons;
+                for (int i = 0; i < 4; ++i) {
+                    axes[i] += pad_axes[i];
                 }
             }
         }
@@ -370,29 +383,56 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
             uint32_t pad_buttons = 0;
             std::array<float, 4> pad_axes{};
             apply_controller(emuenv, &pad_buttons, pad_axes.data(), controller.controller.get(), is_v2);
-            buttons |= pad_buttons;
-            for (int i = 0; i < 4; ++i)
-                axes[i] += pad_axes[i];
+            if (pad_buttons & SCE_CTRL_L1) {
+                phys_l1_pressed = true;
+            }
             if (pad_buttons & SCE_CTRL_CIRCLE) {
                 phys_b_pressed = true;
-                phys_lx = pad_axes[0];
-                phys_ly = pad_axes[1];
+            }
+            phys_lx = pad_axes[0];
+            phys_ly = pad_axes[1];
+
+            if (emuenv.cfg.gamepad_touch_assist && g_murfy_mode_active.load(std::memory_order_relaxed)) {
+                pad_buttons &= ~(SCE_CTRL_L1 | SCE_CTRL_CIRCLE);
+                pad_axes[0] = 0.0f;
+                pad_axes[1] = 0.0f;
+            }
+
+            buttons |= pad_buttons;
+            for (int i = 0; i < 4; ++i) {
+                axes[i] += pad_axes[i];
             }
         }
     }
 
-    if (emuenv.cfg.gamepad_touch_assist && phys_b_pressed) {
-        g_touch_assist_b_held.store(true, std::memory_order_relaxed);
-        g_touch_assist_lx.store(phys_lx, std::memory_order_relaxed);
-        g_touch_assist_ly.store(phys_ly, std::memory_order_relaxed);
-        if (std::abs(phys_lx) > 0.15f || std::abs(phys_ly) > 0.15f) {
-            axes[0] = 0.0f;
-            axes[1] = 0.0f;
+    if (port == 1) {
+        static bool prev_l1_pressed = false;
+        if (emuenv.cfg.gamepad_touch_assist) {
+            if (phys_l1_pressed && !prev_l1_pressed) {
+                const bool next_state = !g_murfy_mode_active.load(std::memory_order_relaxed);
+                g_murfy_mode_active.store(next_state, std::memory_order_relaxed);
+                if (!next_state) {
+                    g_touch_assist_b_held.store(false, std::memory_order_relaxed);
+                    g_touch_assist_lx.store(0.0f, std::memory_order_relaxed);
+                    g_touch_assist_ly.store(0.0f, std::memory_order_relaxed);
+                }
+            }
+
+            if (g_murfy_mode_active.load(std::memory_order_relaxed)) {
+                buttons &= ~(SCE_CTRL_L1 | SCE_CTRL_CIRCLE);
+                axes[0] = 0.0f;
+                axes[1] = 0.0f;
+                g_touch_assist_b_held.store(phys_b_pressed, std::memory_order_relaxed);
+                g_touch_assist_lx.store(phys_lx, std::memory_order_relaxed);
+                g_touch_assist_ly.store(phys_ly, std::memory_order_relaxed);
+            }
+        } else {
+            g_murfy_mode_active.store(false, std::memory_order_relaxed);
+            g_touch_assist_b_held.store(false, std::memory_order_relaxed);
+            g_touch_assist_lx.store(0.0f, std::memory_order_relaxed);
+            g_touch_assist_ly.store(0.0f, std::memory_order_relaxed);
         }
-    } else if (port == 1) {
-        g_touch_assist_b_held.store(false, std::memory_order_relaxed);
-        g_touch_assist_lx.store(0.0f, std::memory_order_relaxed);
-        g_touch_assist_ly.store(0.0f, std::memory_order_relaxed);
+        prev_l1_pressed = phys_l1_pressed;
     }
 
     reset_axes();
