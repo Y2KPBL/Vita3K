@@ -356,20 +356,21 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
                 uint32_t pad_buttons = 0;
                 std::array<float, 4> pad_axes{};
                 apply_controller(emuenv, &pad_buttons, pad_axes.data(), controller.controller.get(), is_v2);
-                if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) || (pad_buttons & (SCE_CTRL_L | SCE_CTRL_L1))) {
+                if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) {
                     phys_l1_pressed = true;
                 }
-                if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_EAST) || (pad_buttons & SCE_CTRL_CIRCLE)) {
+                if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_EAST)) {
                     phys_b_pressed = true;
                 }
-                            phys_lx = pad_axes[0];
-            phys_ly = pad_axes[1];
+                phys_lx = pad_axes[0];
+                phys_ly = pad_axes[1];
 
-            buttons |= pad_buttons;
-            for (int i = 0; i < 4; ++i) {
-                axes[i] += pad_axes[i];
+                buttons |= pad_buttons;
+                for (int i = 0; i < 4; ++i) {
+                    axes[i] += pad_axes[i];
+                }
             }
-                
+        }
     } else if (port == 1) {
         apply_keyboard(&buttons, axes.data(), is_v2, emuenv);
         for (const auto &[_, controller] : state.controllers) {
@@ -395,8 +396,8 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
     if (port == 1) {
         const bool phys_y_pressed = (buttons & SCE_CTRL_TRIANGLE) != 0;
         const bool phys_b_pressed_now = ((buttons & SCE_CTRL_CIRCLE) != 0) || phys_b_pressed;
-        const float active_lx = (std::abs(axes[0]) > 0.15f) ? axes[0] : ((std::abs(phys_lx) > 0.15f) ? phys_lx : 0.0f);
-        const float active_ly = (std::abs(axes[1]) > 0.15f) ? axes[1] : ((std::abs(phys_ly) > 0.15f) ? phys_ly : 0.0f);
+        const float active_lx = (std::abs(axes[0]) > 0.15f) ? axes[0] : phys_lx;
+        const float active_ly = (std::abs(axes[1]) > 0.15f) ? axes[1] : phys_ly;
 
         static bool prev_y_pressed = false;
         static auto last_toggle_time = std::chrono::steady_clock::now();
