@@ -407,7 +407,7 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
 
         if (port == 1) {
                 const bool phys_y_pressed = (buttons & SCE_CTRL_TRIANGLE) != 0;
-        const bool phys_b_pressed_now = (buttons & (SCE_CTRL_CIRCLE | SCE_CTRL_CROSS)) != 0;
+        const bool phys_b_pressed_now = (buttons & SCE_CTRL_CIRCLE) != 0; 
         phys_lx = (std::abs(axes[0]) > 0.15f) ? axes[0] : 0.0f;
         phys_ly = (std::abs(axes[1]) > 0.15f) ? axes[1] : 0.0f;
 
