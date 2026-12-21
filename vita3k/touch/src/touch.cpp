@@ -171,14 +171,16 @@ void touch_vsync_update(EmuEnvState &emuenv) {
         const float ly = g_touch_assist_ly.load(std::memory_order_relaxed);
         const bool stick_moved = (std::abs(lx) > 0.15f || std::abs(ly) > 0.15f);
         
-                if (stick_moved) {
-            cursor_x = std::clamp(cursor_x + lx * 28.0f, 80.0f, 1840.0f);
-            cursor_y = std::clamp(cursor_y + ly * 22.0f, 60.0f, 1020.0f);
+                        if (stick_moved) {
+            cursor_x = std::clamp(cursor_x + lx * 20.0f, 80.0f, 1840.0f);
+            cursor_y = std::clamp(cursor_y + ly * 16.0f, 60.0f, 1020.0f);
         }
 
-                if (b_held && !prev_b_held) {
+        static int b_lift_frames = 0;
+        if (b_held && !prev_b_held) {
             b_press_start_us = timestamp;
             tickle_step = 0;
+            b_lift_frames = 3;
         }
         prev_b_held = b_held;
 
@@ -189,15 +191,16 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             buffers[port].timeStamp = timestamp;
         }
 
-        bool send_touch = false;
+        bool send_touch = true;
         float touch_x = cursor_x;
         float touch_y = cursor_y;
 
         if (invoke_tap_frames > 0) {
             invoke_tap_frames--;
-            send_touch = true;
+        } else if (b_lift_frames > 0) {
+            b_lift_frames--;
+            send_touch = false;
         } else if (b_held) {
-            send_touch = true;
             const bool is_holding = ((timestamp - b_press_start_us) >= 180000);
             if (is_holding && !stick_moved) {
                 constexpr float two_pi = 6.28318530718f;
