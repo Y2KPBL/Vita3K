@@ -405,7 +405,18 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
         }
     }
 
-    if (port == 1) {
+        if (port == 1) {
+        if (buttons & (SCE_CTRL_L | SCE_CTRL_L1)) {
+            phys_l1_pressed = true;
+        }
+        if (buttons & SCE_CTRL_CIRCLE) {
+            phys_b_pressed = true;
+        }
+        if (std::abs(axes[0]) > 0.05f || std::abs(axes[1]) > 0.05f) {
+            phys_lx = axes[0];
+            phys_ly = axes[1];
+        }
+            
         static bool prev_l1_pressed = false;
         if (phys_l1_pressed && !prev_l1_pressed) {
             const bool next_state = !g_murfy_mode_active.load(std::memory_order_relaxed);
