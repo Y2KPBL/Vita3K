@@ -342,12 +342,12 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
             buttons ^= ~0;
     };
 
-            bool phys_l1_pressed = false;
+                bool phys_l1_pressed = false;
     bool phys_b_pressed = false;
     float phys_lx = 0.0f;
     float phys_ly = 0.0f;
 
-        if (emuenv.cfg.current_config.pstv_mode) {
+    if (emuenv.cfg.current_config.pstv_mode) {
         if (port == 1) {
             apply_keyboard(&buttons, axes.data(), is_v2, emuenv);
         }
@@ -356,10 +356,9 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
                 uint32_t pad_buttons = 0;
                 std::array<float, 4> pad_axes{};
                 apply_controller(emuenv, &pad_buttons, pad_axes.data(), controller.controller.get(), is_v2);
-                if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) || (pad_buttons & SCE_CTRL_L2)) {
-    phys_l1_pressed = true;
+                if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) || (pad_buttons & SCE_CTRL_L1)) {
+                    phys_l1_pressed = true;
                 }
-                
                 if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_EAST) || (pad_buttons & SCE_CTRL_CIRCLE)) {
                     phys_b_pressed = true;
                 }
@@ -384,10 +383,9 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
             uint32_t pad_buttons = 0;
             std::array<float, 4> pad_axes{};
             apply_controller(emuenv, &pad_buttons, pad_axes.data(), controller.controller.get(), is_v2);
-            if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) || (pad_buttons & SCE_CTRL_L2)) {
-    phys_l1_pressed = true;
+            if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) || (pad_buttons & SCE_CTRL_L1)) {
+                phys_l1_pressed = true;
             }
-            
             if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_EAST) || (pad_buttons & SCE_CTRL_CIRCLE)) {
                 phys_b_pressed = true;
             }
@@ -405,9 +403,9 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
                 axes[i] += pad_axes[i];
             }
         }
-        }
-           
-            if (port == 1) {
+    }
+
+    if (port == 1) {
         static bool prev_l1_pressed = false;
         if (emuenv.cfg.gamepad_touch_assist) {
             if (phys_l1_pressed && !prev_l1_pressed) {
@@ -421,7 +419,7 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
             }
 
             if (g_murfy_mode_active.load(std::memory_order_relaxed)) {
-                buttons &= ~(SCE_CTRL_L1 | SCE_CTRL_CIRCLE);
+                buttons &= ~(SCE_CTRL_L1 | SCE_CTRL_L2 | SCE_CTRL_CIRCLE);
                 axes[0] = 0.0f;
                 axes[1] = 0.0f;
                 g_touch_assist_b_held.store(phys_b_pressed, std::memory_order_relaxed);
