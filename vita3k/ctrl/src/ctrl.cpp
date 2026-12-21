@@ -403,6 +403,7 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
                 axes[i] += pad_axes[i];
             }
         }
+        }
            
             if (port == 1) {
         static bool prev_l1_pressed = false;
