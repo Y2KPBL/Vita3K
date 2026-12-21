@@ -33,6 +33,7 @@
 #include <atomic>
 #include <cmath>
 
+extern std::atomic<bool> g_murfy_mode_active;
 extern std::atomic<bool> g_touch_assist_b_held;
 extern std::atomic<float> g_touch_assist_lx;
 extern std::atomic<float> g_touch_assist_ly;
@@ -147,59 +148,77 @@ void touch_vsync_update(EmuEnvState &emuenv) {
 #else
     constexpr bool on_android = false;
 #endif
-        const bool assist_active = g_touch_assist_b_held.load(std::memory_order_relaxed);
-    
-        if (assist_active) {
-        static float drag_x = 960.0f;
-        static float drag_y = 544.0f;
-        static int tickle_dir = 1;
+            const bool murfy_active = g_murfy_mode_active.load(std::memory_order_relaxed);
+    const bool b_held = g_touch_assist_b_held.load(std::memory_order_relaxed);
 
+    static float cursor_x = 960.0f;
+    static float cursor_y = 544.0f;
+    static bool prev_b_held = false;
+    static uint64_t b_press_start_us = 0;
+    static int tickle_step = 0;
+
+    if (murfy_active) {
         const float lx = g_touch_assist_lx.load(std::memory_order_relaxed);
         const float ly = g_touch_assist_ly.load(std::memory_order_relaxed);
         const bool stick_moved = (std::abs(lx) > 0.15f || std::abs(ly) > 0.15f);
 
-        float touch_x = drag_x;
-        float touch_y = drag_y;
-
         if (stick_moved) {
-            drag_x = std::clamp(drag_x + lx * 32.0f, 80.0f, 1840.0f);
-            drag_y = std::clamp(drag_y + ly * 24.0f, 60.0f, 1028.0f);
-            touch_x = drag_x;
-            touch_y = drag_y;
-        } else {
-            tickle_dir = -tickle_dir;
-            touch_x = std::clamp(drag_x + tickle_dir * 18.0f, 80.0f, 1840.0f);
+            cursor_x = std::clamp(cursor_x + lx * 28.0f, 80.0f, 1840.0f);
+            cursor_y = std::clamp(cursor_y + ly * 22.0f, 60.0f, 1028.0f);
         }
 
-        SceTouchData touch_data{};
-        touch_data.timeStamp = timestamp;
-        touch_data.reportNum = 1;
-        touch_data.report[0].id = 1;
-        touch_data.report[0].force = 128;
-        touch_data.report[0].x = static_cast<uint16_t>(touch_x);
-        touch_data.report[0].y = static_cast<uint16_t>(touch_y);
+        if (b_held && !prev_b_held) {
+            b_press_start_us = timestamp;
+            tickle_step = 0;
+        }
+        prev_b_held = b_held;
 
         SceTouchData *buffers = touch.touch_buffers[(touch.touch_buffer_idx + 1) % MAX_TOUCH_BUFFER_SAVED];
-        for (int port = 0; port < 2; port++) {
+        for (int port = 0; port < 2; ++port) {
             buffers[port].status = 0;
             buffers[port].reportNum = 0;
             buffers[port].timeStamp = timestamp;
         }
 
-        buffers[SCE_TOUCH_PORT_FRONT] = touch_data;
-    } else if (touch.finger_count > 0 || touch.touchpad_finger_count > 0 || on_android) {
-        SceTouchData touch_data = touch.is_touchpad ? recover_touchpad_events(emuenv) : recover_touch_events(emuenv);
-        touch_data.timeStamp = timestamp;
+        if (b_held) {
+            float touch_x = cursor_x;
+            float touch_y = cursor_y;
+            const bool is_holding = (timestamp - b_press_start_us) > 180000ULL;
 
-        SceTouchData *buffers = touch.touch_buffers[(touch.touch_buffer_idx + 1) % MAX_TOUCH_BUFFER_SAVED];
-        for (int port = 0; port < 2; port++) {
-            buffers[port].status = 0;
-            buffers[port].reportNum = 0;
-            buffers[port].timeStamp = timestamp;
+            if (is_holding && !stick_moved) {
+                constexpr float two_pi = 6.28318530718f;
+                const float angle = (static_cast<float>(tickle_step) / 12.0f) * two_pi;
+                touch_x = std::clamp(cursor_x + std::cos(angle) * 14.0f, 80.0f, 1840.0f);
+                touch_y = std::clamp(cursor_y + std::sin(angle) * 14.0f, 60.0f, 1028.0f);
+                tickle_step = (tickle_step + 1) % 12;
+            }
+
+            SceTouchData touch_data{};
+            touch_data.timeStamp = timestamp;
+            touch_data.reportNum = 1;
+            touch_data.report[0].id = 1;
+            touch_data.report[0].force = 128;
+            touch_data.report[0].x = static_cast<uint16_t>(touch_x);
+            touch_data.report[0].y = static_cast<uint16_t>(touch_y);
+            buffers[SCE_TOUCH_PORT_FRONT] = touch_data;
         }
-        buffers[touch.touchscreen_port] = touch_data;
-        
     } else {
+        prev_b_held = false;
+        tickle_step = 0;
+
+        if (touch.finger_count > 0 || touch.touchpad_finger_count > 0 || on_android) {
+            SceTouchData touch_data = touch.is_touchpad ? recover_touchpad_events(emuenv) : recover_touch_events(emuenv);
+            touch_data.timeStamp = timestamp;
+
+            SceTouchData *buffers = touch.touch_buffers[(touch.touch_buffer_idx + 1) % MAX_TOUCH_BUFFER_SAVED];
+            for (int port = 0; port < 2; ++port) {
+                buffers[port].status = 0;
+                buffers[port].reportNum = 0;
+                buffers[port].timeStamp = timestamp;
+            }
+            buffers[touch.touchscreen_port] = touch_data;
+        } else {
+            
         const auto &ts = emuenv.touch;
         const bool allow_mouse_touch = ts.renderer_focused && !is_common_dialog_running(emuenv);
 
