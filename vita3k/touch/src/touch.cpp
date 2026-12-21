@@ -288,13 +288,13 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             }
         }
 
-        touch.touch_buffer_idx++;
-        touch.touch_buffer_idx %= MAX_TOUCH_BUFFER_SAVED;
-        touch.sample_count++;
+                    touch.touch_buffer_idx++;
+            touch.touch_buffer_idx %= MAX_TOUCH_BUFFER_SAVED;
+            touch.sample_count++;
+                }
     }
 }
-
-void pinch_modifier(TouchState &state, bool isHold) {
+}
 
 void pinch_modifier(TouchState &state, bool isHold) {
     state.pinch_modifier_enabled = isHold;
