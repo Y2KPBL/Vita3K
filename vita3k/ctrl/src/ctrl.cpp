@@ -391,6 +391,7 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
             }
         }
     }
+        }
 
     if (port == 1) {
         const bool phys_y_pressed = (buttons & SCE_CTRL_TRIANGLE) != 0;
