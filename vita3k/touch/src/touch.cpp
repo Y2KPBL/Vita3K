@@ -176,13 +176,9 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             cursor_y = std::clamp(cursor_y + ly * 22.0f, 60.0f, 1020.0f);
         }
 
-        static int tap_release_frames = 0;
-        static int tap_press_frames = 0;
-        if (b_held && !prev_b_held) {
+                if (b_held && !prev_b_held) {
             b_press_start_us = timestamp;
             tickle_step = 0;
-            tap_release_frames = 2;
-            tap_press_frames = 4;
         }
         prev_b_held = b_held;
 
@@ -193,22 +189,15 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             buffers[port].timeStamp = timestamp;
         }
 
-        bool send_touch = true;
-        uint8_t touch_force = 64;
+        bool send_touch = false;
         float touch_x = cursor_x;
         float touch_y = cursor_y;
 
         if (invoke_tap_frames > 0) {
             invoke_tap_frames--;
-            touch_force = 128;
-        } else if (tap_release_frames > 0) {
-            tap_release_frames--;
-            send_touch = false;
-        } else if (tap_press_frames > 0) {
-            tap_press_frames--;
-            touch_force = 128;
+            send_touch = true;
         } else if (b_held) {
-            touch_force = 128;
+            send_touch = true;
             const bool is_holding = ((timestamp - b_press_start_us) >= 180000);
             if (is_holding && !stick_moved) {
                 constexpr float two_pi = 6.28318530718f;
@@ -224,7 +213,7 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             touch_data.timeStamp = timestamp;
             touch_data.reportNum = 1;
             touch_data.report[0].id = 1;
-            touch_data.report[0].force = touch_force;
+            touch_data.report[0].force = 128;
             touch_data.report[0].x = static_cast<uint16_t>(touch_x);
             touch_data.report[0].y = static_cast<uint16_t>(touch_y);
             buffers[SCE_TOUCH_PORT_FRONT] = touch_data;
