@@ -362,19 +362,12 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
                 if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_EAST) || (pad_buttons & SCE_CTRL_CIRCLE)) {
                     phys_b_pressed = true;
                 }
-                phys_lx = pad_axes[0];
-                phys_ly = pad_axes[1];
+                            phys_lx = pad_axes[0];
+            phys_ly = pad_axes[1];
 
-                                                if (g_murfy_mode_active.load(std::memory_order_relaxed)) {
-                    pad_buttons &= ~(SCE_CTRL_TRIANGLE | SCE_CTRL_CIRCLE);
-                    pad_axes[0] = 0.0f;
-                    pad_axes[1] = 0.0f;
-                }
-
-                buttons |= pad_buttons;
-                for (int i = 0; i < 4; ++i) {
-                    axes[i] += pad_axes[i];
-                }
+            buttons |= pad_buttons;
+            for (int i = 0; i < 4; ++i) {
+                axes[i] += pad_axes[i];
             }
         }
     } else if (port == 1) {
@@ -383,20 +376,14 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
             uint32_t pad_buttons = 0;
             std::array<float, 4> pad_axes{};
             apply_controller(emuenv, &pad_buttons, pad_axes.data(), controller.controller.get(), is_v2);
-            if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_EAST) || (pad_buttons & SCE_CTRL_CIRCLE)) {
+            if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) {
                 phys_l1_pressed = true;
             }
-            if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_NORTH) || (pad_buttons & SCE_CTRL_TRIANGLE)) {
+            if (SDL_GetGamepadButton(controller.controller.get(), SDL_GAMEPAD_BUTTON_EAST)) {
                 phys_b_pressed = true;
             }
             phys_lx = pad_axes[0];
             phys_ly = pad_axes[1];
-
-            if (g_murfy_mode_active.load(std::memory_order_relaxed)) {
-                pad_buttons &= ~(SCE_CTRL_TRIANGLE | SCE_CTRL_CIRCLE);
-                pad_axes[0] = 0.0f;
-                pad_axes[1] = 0.0f;
-            }
 
             buttons |= pad_buttons;
             for (int i = 0; i < 4; ++i) {
@@ -405,11 +392,11 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
         }
     }
 
-        if (port == 1) {
-                const bool phys_y_pressed = (buttons & SCE_CTRL_TRIANGLE) != 0;
-        const bool phys_b_pressed_now = (buttons & SCE_CTRL_CIRCLE) != 0; 
-        phys_lx = (std::abs(axes[0]) > 0.15f) ? axes[0] : 0.0f;
-        phys_ly = (std::abs(axes[1]) > 0.15f) ? axes[1] : 0.0f;
+    if (port == 1) {
+        const bool phys_y_pressed = (buttons & SCE_CTRL_TRIANGLE) != 0;
+        const bool phys_b_pressed_now = ((buttons & SCE_CTRL_CIRCLE) != 0) || phys_b_pressed;
+        const float active_lx = (std::abs(axes[0]) > 0.15f) ? axes[0] : ((std::abs(phys_lx) > 0.15f) ? phys_lx : 0.0f);
+        const float active_ly = (std::abs(axes[1]) > 0.15f) ? axes[1] : ((std::abs(phys_ly) > 0.15f) ? phys_ly : 0.0f);
 
         static bool prev_y_pressed = false;
         static auto last_toggle_time = std::chrono::steady_clock::now();
@@ -433,14 +420,13 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
             axes[0] = 0.0f;
             axes[1] = 0.0f;
             g_touch_assist_b_held.store(phys_b_pressed_now, std::memory_order_relaxed);
-            g_touch_assist_lx.store(phys_lx, std::memory_order_relaxed);
-            g_touch_assist_ly.store(phys_ly, std::memory_order_relaxed);
+            g_touch_assist_lx.store(active_lx, std::memory_order_relaxed);
+            g_touch_assist_ly.store(active_ly, std::memory_order_relaxed);
         } else {
             g_touch_assist_b_held.store(false, std::memory_order_relaxed);
             g_touch_assist_lx.store(0.0f, std::memory_order_relaxed);
             g_touch_assist_ly.store(0.0f, std::memory_order_relaxed);
-    }
-        
+        }
     }
 
     reset_axes();
