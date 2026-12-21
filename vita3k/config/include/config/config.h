@@ -135,7 +135,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(bool, "log-active-shaders", false, log_active_shaders)                                         \
     code(bool, "log-uniforms", false, log_uniforms)                                                     \
     code(bool, "log-compat-warn", false, log_compat_warn)                                               \
-    code(bool, "validation-layer", true, validation_layer)                                              \
+    code(bool, "validation-layer", false, validation_layer)                                              \
     code(bool, "disable-mask-bit", false, disable_mask_bit)                                             \
     code(bool, "pstv-mode", false, pstv_mode)                                                           \
     code(bool, "show-mode", false, show_mode)                                                           \
@@ -156,7 +156,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(int, "anisotropic-filtering", 1, anisotropic_filtering)                                        \
     code(bool, "texture-cache", true, texture_cache)                                                    \
     code(bool, "async-pipeline-compilation", true, async_pipeline_compilation)                          \
-    code(bool, "show-compile-shaders", true, show_compile_shaders)                                      \
+    code(bool, "show-compile-shaders", false, show_compile_shaders)                                      \
     code(bool, "hashless-texture-cache", false, hashless_texture_cache)                                 \
     code(bool, "import-textures", false, import_textures)                                               \
     code(bool, "export-textures", false, export_textures)                                               \
@@ -180,7 +180,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(int, "log-level", 5 /*SPDLOG_LEVEL_TRACE*/, log_level)                                         \
     code(bool, "cpu-opt", true, cpu_opt)                                                                \
     code(std::string, "pref-path", std::string{}, vita_fs_path)                                         \
-    code(bool, "discord-rich-presence", true, discord_rich_presence)                                    \
+    code(bool, "discord-rich-presence", false, discord_rich_presence)                                    \
     code(bool, "wait-for-debugger", false, wait_for_debugger)                                           \
     code(bool, "color-surface-debug", false, color_surface_debug)                                       \
     code(bool, "performance-overlay", false, performance_overlay)                                       \
@@ -202,7 +202,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(std::string, "user-lang", std::string{}, user_lang) \
     code(bool, "show-welcome", false, show_welcome) \
     code(bool, "warn-missing-firmware", true, warn_missing_firmware) \
-    code(bool, "check-for-updates", true, check_for_updates)                                            \
+    code(bool, "check-for-updates", false, check_for_updates)                                            \
     code(int, "check-for-updates-mode", static_cast<int>(UPDATE_STARTUP_PROMPT), check_for_updates_mode)\
     code(uint32_t, "skipped-update-build", 0, skipped_update_build)                                     \
     code(int, "file-loading-delay", 0, file_loading_delay)                                              \
