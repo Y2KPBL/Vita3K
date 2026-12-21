@@ -281,19 +281,20 @@ void touch_vsync_update(EmuEnvState &emuenv) {
                     }
                 }
 
-                if (!emuenv.touch.touch_mode[port]) {
-                    data->reportNum = 0;
-                }
+                            if (!emuenv.touch.touch_mode[port]) {
+                data->reportNum = 0;
             } else {
                 touch.is_touched[port] = false;
             }
         }
-    }
 
-    touch.touch_buffer_idx++;
-    touch.touch_buffer_idx %= MAX_TOUCH_BUFFER_SAVED;
-    touch.sample_count++;
+        touch.touch_buffer_idx++;
+        touch.touch_buffer_idx %= MAX_TOUCH_BUFFER_SAVED;
+        touch.sample_count++;
+    }
 }
+
+void pinch_modifier(TouchState &state, bool isHold) {
 
 void pinch_modifier(TouchState &state, bool isHold) {
     state.pinch_modifier_enabled = isHold;
