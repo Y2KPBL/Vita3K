@@ -149,7 +149,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(bool, "turbo-mode", true, turbo_mode)                                                         \
     code(int, "gpu-idx", 0, gpu_idx)                                                                    \
     code(bool, "high-accuracy", false, high_accuracy)                                                   \
-    code(float, "resolution-multiplier", 0.65f, resolution_multiplier)                                   \
+    code(float, "resolution-multiplier", 0.50f, resolution_multiplier)                                   \
     code(bool, "disable-surface-sync", true, disable_surface_sync)                                      \
     code(std::string, "screen-filter", "Nearest", screen_filter)                                       \
     code(bool, "v-sync", false, v_sync)                                                                  \
@@ -208,7 +208,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(int, "file-loading-delay", 0, file_loading_delay)                                              \
     code(bool, "shader-cache", true, shader_cache)                                                      \
     code(bool, "spirv-shader", false, spirv_shader)                                                     \
-    code(int, "vblank-rate", 120, vblank_rate)                                                           \
+    code(int, "vblank-rate", 60, vblank_rate)                                                           \
     code(uint64_t, "current-ime-lang", 4, current_ime_lang)                                             \
     code(int, "psn-signed-in", false, psn_signed_in)                                                    \
     code(bool, "http-enable", true, http_enable)                                                        \
