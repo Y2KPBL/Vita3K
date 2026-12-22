@@ -91,9 +91,9 @@ fun AppNavigation(
     val trophyRouteActive = isTrophyRoute(currentBackStackEntry?.destination?.route)
     var showArchiveSourceDialog by remember { mutableStateOf(false) }
     var showStandaloneLicenseDialog by remember { mutableStateOf(false) }
+        var showPerformanceModePopup by remember { mutableStateOf(false) }
     val startDestination by produceState<String?>(initialValue = null, key1 = context) {
-    AppStorage.setInitialSetupCompleted(context, true)
-    value = ROUTE_APPS_LIST
+            value = if (AppStorage.isInitialSetupCompleted(context)) ROUTE_APPS_LIST else ROUTE_INITIAL_SETUP    
     }
     
     ImmersiveLandscapeEffect(activity = activity, enabled = trophyRouteActive)
