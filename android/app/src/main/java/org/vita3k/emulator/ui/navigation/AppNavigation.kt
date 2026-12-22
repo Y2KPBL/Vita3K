@@ -432,7 +432,7 @@ fun AppNavigation(
             )
         }
 
-                composable(ROUTE_USER_MANAGEMENT) {
+                        composable(ROUTE_USER_MANAGEMENT) {
             UserAccountScreen(
                 onBack = { navController.popBackStack() },
                 onOpenVip = {
@@ -440,8 +440,9 @@ fun AppNavigation(
                         launchSingleTop = true
                     }
                 }
-        }
-
+            )
+                        }
+                        
         composable(
             route = ROUTE_CUSTOM_CONFIG,
             arguments = listOf(
