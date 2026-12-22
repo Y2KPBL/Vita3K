@@ -1,6 +1,6 @@
 <resources>
     <!-- App name -->
-    <string name="app_name">BRNATIVE</string>
+    <string name="app_name">aphorosV</string>
 
     <!-- Common actions -->
     <string name="action_ok">OK</string>
@@ -38,7 +38,7 @@
     <string name="app_action_reset_last_played">Reset Last Played</string>
 
     <!-- Apps list screen -->
-    <string name="apps_list_app_title">Vita3K</string>
+    <string name="apps_list_app_title">aphorosV</string>
     <plurals name="apps_list_n_selected">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
@@ -176,11 +176,11 @@
     <string name="updates_summary_custom_build_with_date">You are currently running a non-official or PR build.\n\nIf you update, you will switch to the latest official build and will no longer be on this custom or PR build.\n\nLatest official build: %1$s\nPublished: %2$s</string>
 
     <!-- Initial setup -->
-    <string name="initial_setup_welcome_title">Welcome to Vita3K</string>
-    <string name="initial_setup_welcome_body">Vita3K is an open-source PlayStation Vita emulator written in C++ for Windows, Linux, macOS, and Android. The emulator is still under active development, so feedback and testing are greatly appreciated.</string>
-    <string name="initial_setup_piracy_notice">Vita3K does not condone piracy. You must dump your own games.</string>
-    <string name="initial_setup_firmware_title">Install Firmware</string>
-    <string name="initial_setup_firmware_body">To get started, install the PS Vita firmware files below.</string>
+    <string name="initial_setup_welcome_title">Welcome to aphorosV</string>
+        <string name="initial_setup_welcome_body">O aphorosV é um emulador otimizado de PS Vita para Android com foco em alto desempenho e baixo aquecimento.\n\n• Controles Touch na Tela: L2/R2 TriggerTilt integrado + toque direto livre na tela.\n• Controle Físico (Gamepad): L2/R2 TriggerTilt + Modo Murfy exclusivo (para Rayman Legends): aperte Y para ativar/desativar, mova o Murfy livremente com L3, toque rápido em B para bater/estourar bolhas e segure B para cócegas, cortar cordas e arrastar.</string>
+    <string name="initial_setup_piracy_notice">Aviso Legal (GPLv2): O aphorosV é um projeto independente de código aberto e não apoia pirataria. Utilize apenas backups legais dos seus próprios jogos. PlayStation e PS Vita são marcas registradas da Sony Interactive Entertainment.</string>
+    <string name="initial_setup_firmware_title">Instalar Firmware e Fontes</string>
+    <string name="initial_setup_firmware_body">Para começar, baixe e instale os dois pacotes obrigatórios do sistema PS Vita abaixo com apenas um toque:</string>
     <string name="initial_setup_preinstall_title">Pre-Install Package</string>
     <string name="initial_setup_main_title">Main Firmware</string>
     <string name="initial_setup_font_title">Font Package</string>
