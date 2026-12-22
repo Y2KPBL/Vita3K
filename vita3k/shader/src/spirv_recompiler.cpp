@@ -1706,9 +1706,8 @@ static spv::Function *make_frag_finalize_function(spv::Builder &b, const SpirvSh
             color_val_operand.type = DataType::F32;
     }
 
-    spv::Decoration precision = get_data_type_size(color_val_operand.type) < 4 ? spv::DecorationRelaxedPrecision : spv::NoPrecision;
-    if (color_val_operand.type == DataType::INT16 || color_val_operand.type == DataType::UINT16)
-        // a F16 cannot hold a INT16 or UINT16
+        spv::Decoration precision = spv::DecorationRelaxedPrecision;
+    if (color_val_operand.type == DataType::INT16 || color_val_operand.type == DataType::UINT16 || color_val_operand.type == DataType::INT32 || color_val_operand.type == DataType::UINT32)
         precision = spv::NoPrecision;
 
     int reg_off = 0;
@@ -2290,7 +2289,7 @@ static std::string convert_spirv_to_glsl(const std::string &shader_name, SpirvCo
     spirv_cross::CompilerGLSL::Options options;
 
 #ifdef __ANDROID__
-    options.fragment.default_float_precision = options.Highp;
+    options.fragment.default_float_precision = options.Mediump;
     options.version = 320;
     options.es = true;
 #else
