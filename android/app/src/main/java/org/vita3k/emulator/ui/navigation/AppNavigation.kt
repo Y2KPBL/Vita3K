@@ -48,6 +48,7 @@ import org.vita3k.emulator.ui.screens.LicenseSourceDialog
 import org.vita3k.emulator.ui.screens.UserManagementScreen
 import org.vita3k.emulator.ui.screens.settings.SettingsRoute
 import org.vita3k.emulator.ui.screens.VipScreen
+import org.vita3k.emulator.ui.screens.UserAccountScreen
 import org.vita3k.emulator.trophies.ui.screen.TrophyBrowserRoute
 import org.vita3k.emulator.trophies.ui.viewmodel.TrophyViewerViewModel
 import org.vita3k.emulator.ui.common.ImmersiveLandscapeEffect
@@ -431,12 +432,14 @@ fun AppNavigation(
             )
         }
 
-        composable(ROUTE_USER_MANAGEMENT) {
-            UserManagementScreen(
-                viewModel = userManagementViewModel,
+                composable(ROUTE_USER_MANAGEMENT) {
+            UserAccountScreen(
                 onBack = { navController.popBackStack() },
-                onUsersChanged = { appsListViewModel.refreshAppsList() }
-            )
+                onOpenVip = {
+                    navController.navigate(ROUTE_VIP) {
+                        launchSingleTop = true
+                    }
+                }
         }
 
         composable(
