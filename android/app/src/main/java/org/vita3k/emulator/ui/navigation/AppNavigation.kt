@@ -47,6 +47,7 @@ import org.vita3k.emulator.ui.screens.InstallResultDialog
 import org.vita3k.emulator.ui.screens.LicenseSourceDialog
 import org.vita3k.emulator.ui.screens.UserManagementScreen
 import org.vita3k.emulator.ui.screens.settings.SettingsRoute
+import org.vita3k.emulator.ui.screens.VipScreen
 import org.vita3k.emulator.trophies.ui.screen.TrophyBrowserRoute
 import org.vita3k.emulator.trophies.ui.viewmodel.TrophyViewerViewModel
 import org.vita3k.emulator.ui.common.ImmersiveLandscapeEffect
