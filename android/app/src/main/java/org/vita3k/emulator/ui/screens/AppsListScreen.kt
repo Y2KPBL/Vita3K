@@ -734,7 +734,7 @@ private fun AppsListOverflowMenu(
                 onClick = onTrophyManager
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.apps_list_menu_users)) },
+                                text = { Text("Conta do Usuário") },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Person,
@@ -909,7 +909,7 @@ private fun AboutSheet(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = stringResource(R.string.about_legal_notice),
+                            text = "Aviso legal: O aphorosV é destinado exclusivamente a homebrews e backups pessoais legítimos. Não fornecemos, incentivamos nem distribuímos jogos protegidos por direitos autorais.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center
