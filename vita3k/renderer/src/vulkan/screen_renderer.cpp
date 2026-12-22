@@ -197,21 +197,16 @@ bool ScreenRenderer::setup() {
     // preferred order : mailbox > fifo_relaxed > fifo > whatever
     // the only drawback for mailbox is that it draws more power, so maybe on a portable device use something else
     // this one should always be available
-    present_mode = vk::PresentModeKHR::eImmediate;
+        present_mode = vk::PresentModeKHR::eFifo;
     const auto present_modes = state.physical_device.getSurfacePresentModesKHR(surface);
     for (const auto &mode : present_modes) {
         if (mode == vk::PresentModeKHR::eMailbox) {
             present_mode = mode;
             break;
         }
-
-        if (mode == vk::PresentModeKHR::eFifoRelaxed) {
+        if (mode == vk::PresentModeKHR::eImmediate) {
             present_mode = mode;
-        }
-        if (present_mode == vk::PresentModeKHR::eFifoRelaxed)
-            continue;
-
-        if (mode == vk::PresentModeKHR::eFifo) {
+        } else if (present_mode != vk::PresentModeKHR::eImmediate && mode == vk::PresentModeKHR::eFifoRelaxed) {
             present_mode = mode;
         }
     }
@@ -224,7 +219,7 @@ bool ScreenRenderer::setup() {
     // these functions do not need to be called when the swapchain is resized
     create_surface_image();
 
-    filter = std::make_unique<BilinearScreenFilter>(*this);
+        filter = std::make_unique<NearestScreenFilter>(*this);
     filter->init();
 
     return true;
