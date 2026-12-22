@@ -199,14 +199,14 @@ bool ScreenRenderer::setup() {
     // this one should always be available
         present_mode = vk::PresentModeKHR::eFifo;
     const auto present_modes = state.physical_device.getSurfacePresentModesKHR(surface);
-    for (const auto &mode : present_modes) {
-        if (mode == vk::PresentModeKHR::eMailbox) {
+        for (const auto &mode : present_modes) {
+        if (mode == vk::PresentModeKHR::eImmediate) {
             present_mode = mode;
             break;
         }
-        if (mode == vk::PresentModeKHR::eImmediate) {
+        if (mode == vk::PresentModeKHR::eMailbox) {
             present_mode = mode;
-        } else if (present_mode != vk::PresentModeKHR::eImmediate && mode == vk::PresentModeKHR::eFifoRelaxed) {
+        } else if (present_mode != vk::PresentModeKHR::eMailbox && mode == vk::PresentModeKHR::eFifoRelaxed) {
             present_mode = mode;
         }
     }
