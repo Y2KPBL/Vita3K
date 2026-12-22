@@ -609,7 +609,7 @@ void VKTextureCache::configure_sampler(size_t index, const SceGxmTexture &textur
         .addressModeU = texture::translate_address_mode(uaddr),
         .addressModeV = texture::translate_address_mode(vaddr),
         .addressModeW = vk::SamplerAddressMode::eRepeat,
-        .        .mipLodBias = std::max(0.5f, (static_cast<float>(texture.lod_bias) - 31.f) / 8.f),
+        .mipLodBias = std::max(0.5f, (static_cast<float>(texture.lod_bias) - 31.f) / 8.f),
         .maxAnisotropy = 1.0f,
         .compareEnable = VK_FALSE,
         .minLod = static_cast<float>(texture.true_lod_min()),
