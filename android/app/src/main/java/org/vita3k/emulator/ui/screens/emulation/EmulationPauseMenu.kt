@@ -598,6 +598,82 @@ private fun SessionTab(
             }
         }
 
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shape = RoundedCornerShape(20.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Perfil de Desempenho - aphorosV",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val applyInGameProfile: (Int, String) -> Unit = { mode, label ->
+                        settingsViewModel.config.apply {
+                            when (mode) {
+                                0 -> {
+                                    resolutionMultiplier = 0.50f
+                                    highAccuracy = false
+                                    disableSurfaceSync = true
+                                    anisotropicFiltering = 1
+                                    vSync = false
+                                }
+                                1 -> {
+                                    resolutionMultiplier = 0.75f
+                                    highAccuracy = false
+                                    disableSurfaceSync = true
+                                    anisotropicFiltering = 2
+                                    vSync = true
+                                }
+                                2 -> {
+                                    resolutionMultiplier = 1.0f
+                                    highAccuracy = true
+                                    disableSurfaceSync = false
+                                    anisotropicFiltering = 4
+                                    vSync = true
+                                }
+                            }
+                        }
+                        settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
+                            sessionViewModel.promoteOverlayToGameOverride(activity)
+                            if (restartRequired.isEmpty()) {
+                                sessionViewModel.showStatusMessage("Modo $label ativado!")
+                            } else {
+                                onNeedsRestart(restartRequired)
+                            }
+                        }
+                    }
+
+                    FilledTonalButton(
+                        onClick = { applyInGameProfile(0, "Leve") },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Leve", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    OutlinedButton(
+                        onClick = { applyInGameProfile(1, "Médio") },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Médio", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    OutlinedButton(
+                        onClick = { applyInGameProfile(2, "Pesado") },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Pesado", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+
         CustomConfigSection(
             settingsLoaded = settingsLoaded,
             hasCustomConfig = settingsViewModel.hasCustomConfig,
