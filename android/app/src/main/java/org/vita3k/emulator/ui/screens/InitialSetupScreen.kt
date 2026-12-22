@@ -68,11 +68,11 @@ import org.vita3k.emulator.data.FirmwareLinks
 import org.vita3k.emulator.ui.components.HtmlText
 
 private const val INITIAL_SETUP_INFO_HTML =
-    """<div align="center">To get started, please install all PS Vita firmware files.<br><br>A comprehensive guide is available on the <a href="https://vita3k.org/quickstart">Quickstart</a> page.<br>Check the <a href="https://vita3k.org/compatibility">commercial</a> and <a href="https://github.com/Vita3K/homebrew-compatibility">homebrew</a> compatibility lists to see what currently runs.<br><br>Contributions are welcome on <a href="https://github.com/Vita3K/Vita3K">GitHub</a>, and additional help is available on <a href="https://discord.gg/6aGwQzh">Discord</a>.</div>"""
+    """<div align="center"><b>Controles e Recursos do aphorosV:</b><br><br>• <b>Touch na Tela:</b> L2/R2 TriggerTilt + toque direto livre.<br>• <b>Controle Físico (Gamepad):</b> L2/R2 TriggerTilt + <b>Modo Murfy</b> (Rayman Legends): aperte <b>Y</b> para ativar, mova livremente com <b>L3</b>, toque rápido em <b>B</b> para bater/estourar bolhas e segure <b>B</b> para cócegas, cortar cordas e arrastar.</div>"""
 
-private val setupPanelColor = Color(0xFF1F1D1C)
-private val setupCardColor = Color(0xFF2B2B2B)
-private val setupTextColor = Color(0xFFF7F3EC)
+private val setupPanelColor = Color(0xFF222427)
+private val setupCardColor = Color(0xFF2B2E33)
+private val setupTextColor = Color(0xFFF8F9FA)
 
 @Composable
 fun InitialSetupScreen(
@@ -246,8 +246,8 @@ private fun WelcomePage() {
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = stringResource(R.string.initial_setup_welcome_title),
+                        Text(
+                text = "Bem-vindo ao aphorosV",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = setupTextColor,
@@ -257,14 +257,14 @@ private fun WelcomePage() {
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = stringResource(R.string.initial_setup_welcome_body),
+                text = "Emulador otimizado de PS Vita para Android com foco em alto desempenho na gameplay, baixo consumo de RAM e controle de temperatura.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = setupTextColor,
                 textAlign = TextAlign.Center
             )
 
             Spacer(modifier = Modifier.height(18.dp))
-
+            
             HtmlText(
                 html = INITIAL_SETUP_INFO_HTML,
                 modifier = Modifier.fillMaxWidth(),
