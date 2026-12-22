@@ -64,6 +64,7 @@ private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_USER_MANAGEMENT = "users"
 private const val ROUTE_TROPHIES = "trophies"
 private const val ROUTE_CUSTOM_CONFIG = "settings/custom/{titleId}?appName={appName}"
+private const val ROUTE_VIP = "vip"
 private const val ARG_TITLE_ID = "titleId"
 private const val ARG_APP_NAME = "appName"
 private val FIRMWARE_EXTENSIONS = setOf(".pup")
@@ -374,11 +375,17 @@ fun AppNavigation(
                     onInstallClick = { installViewModel.showSheet() },
                     onDownloadMainFirmware = { installViewModel.downloadAndInstallMainFirmware() },
                     onDownloadFontPackage = { installViewModel.downloadAndInstallFontPackage() },
-                    onOpenSettings = {
-                        navController.navigate(ROUTE_SETTINGS) {
-                            launchSingleTop = true
-                        }
-                    },
+                                    onOpenSettings = {
+                    navController.navigate(ROUTE_SETTINGS) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenVip = {
+                    navController.navigate(ROUTE_VIP) {
+                        launchSingleTop = true
+                    }
+                },
+                
                 onOpenTrophyManager = {
                     navController.navigate(ROUTE_TROPHIES) {
                         launchSingleTop = true
@@ -459,5 +466,10 @@ fun AppNavigation(
                 }
             )
         }
+                composable(ROUTE_VIP) {
+            VipScreen(
+                onBack = { navController.popBackStack() }
+            )
+                }
     }
 }
