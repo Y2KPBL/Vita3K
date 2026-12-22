@@ -1070,7 +1070,7 @@ private fun EmbeddedSettingsTab(
         SettingsNote(text = stringResource(R.string.emulation_runtime_note))
     }
 }
-
+}
 @Composable
 private fun ControlsEditorBar(
     visibleState: MutableTransitionState<Boolean>,
