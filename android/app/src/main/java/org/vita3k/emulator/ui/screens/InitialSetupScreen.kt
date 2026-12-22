@@ -66,6 +66,9 @@ import org.vita3k.emulator.R
 import org.vita3k.emulator.data.FirmwareInstallState
 import org.vita3k.emulator.data.FirmwareLinks
 import org.vita3k.emulator.ui.components.HtmlText
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.lifecycle.viewmodel.compose.viewModel
+import org.vita3k.emulator.ui.viewmodel.InstallViewModel
 
 private const val INITIAL_SETUP_INFO_HTML =
     """<div align="center"><b>Controles e Recursos do aphorosV:</b><br><br>• <b>Touch na Tela:</b> L2/R2 TriggerTilt + toque direto livre.<br>• <b>Controle Físico (Gamepad):</b> L2/R2 TriggerTilt + <b>Modo Murfy</b> (Rayman Legends): aperte <b>Y</b> para ativar, mova livremente com <b>L3</b>, toque rápido em <b>B</b> para bater/estourar bolhas e segure <b>B</b> para cócegas, cortar cordas e arrastar.</div>"""
@@ -347,35 +350,74 @@ private fun FirmwareSetupPage(
                 Spacer(modifier = Modifier.height(12.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+@Composable
+private fun FirmwareSetupPage(
+    firmwareInstallState: FirmwareInstallState,
+    firmwareLocaleIndex: Int,
+    onFirmwareLocaleSelected: (Int) -> Unit,
+    onInstallFirmware: () -> Unit,
+    installViewModel: InstallViewModel = viewModel()
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(
+            text = "Instalar Firmware e Fontes",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = setupTextColor
+        )
+
+        Text(
+            text = "Toque nos botões abaixo para baixar e instalar automaticamente os dois arquivos necessários:",
+            style = MaterialTheme.typography.bodyLarge,
+            color = setupTextColor
+        )
+
+        if (installViewModel.installing) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = installViewModel.statusMessage,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = setupTextColor
+                )
+                LinearProgressIndicator(
+                    progress = { installViewModel.progress / 100f },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        FirmwareCard(
+            title = "1. Firmware Principal (PSVUPDAT.PUP)",
+            installed = firmwareInstallState.components.main
+        ) {
+            if (!firmwareInstallState.components.main) {
+                Button(
+                    onClick = { installViewModel.downloadAndInstallMainFirmware() },
+                    enabled = !installViewModel.installing,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    FilledTonalButton(onClick = {
-                        uriHandler.openUri(FirmwareLinks.firmwareDownloadUrl(firmwareLocaleIndex))
-                    }) {
-                        Text(stringResource(R.string.initial_setup_download))
-                    }
-                    Button(onClick = onInstallFirmware) {
-                        Text(stringResource(R.string.initial_setup_install_pup))
-                    }
+                    Text("Baixar e Instalar Automático")
                 }
             }
         }
 
         FirmwareCard(
-            title = stringResource(R.string.initial_setup_font_title),
+            title = "2. Pacote de Fontes (PSP2UPDAT.PUP)",
             installed = firmwareInstallState.components.fontPackage
         ) {
             if (!firmwareInstallState.components.fontPackage) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                Button(
+                    onClick = { installViewModel.downloadAndInstallFontPackage() },
+                    enabled = !installViewModel.installing,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    FilledTonalButton(onClick = { uriHandler.openUri(FirmwareLinks.FONT_PACKAGE_URL) }) {
-                        Text(stringResource(R.string.initial_setup_download))
-                    }
-                    Button(onClick = onInstallFirmware) {
-                        Text(stringResource(R.string.initial_setup_install_pup))
-                    }
+                    Text("Baixar e Instalar Automático")
                 }
             }
         }
