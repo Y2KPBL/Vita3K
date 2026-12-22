@@ -1,7 +1,6 @@
 package org.vita3k.emulator.ui.screens
 
 import android.content.Context
-import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,15 +42,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import java.net.HttpURLConnection
-import java.net.URL
-import java.util.UUID
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-
-private const val ACCOUNT_SERVER_URL = "https://seu-servidor-vip.com"
+import org.vita3k.emulator.ui.AphorosApiClient
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,25 +54,28 @@ fun UserAccountScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences("aphorosv_vip", Context.MODE_PRIVATE) }
-
-    val deviceId = remember {
-        val saved = prefs.getString("device_uid", null)
-        if (!saved.isNullOrBlank()) {
-            saved
-        } else {
-            val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
-            val generated = if (!androidId.isNullOrBlank()) androidId else UUID.randomUUID().toString()
-            prefs.edit().putString("device_uid", generated).apply()
-            generated
-        }
-    }
+    val deviceId = remember { AphorosApiClient.getDeviceId(context) }
 
     var savedNickname by remember { mutableStateOf(prefs.getString("profile_name", "") ?: "") }
-    var nicknameInput by remember { mutableStateOf(savedNickname) }
-    val isVip = remember { prefs.getBoolean("is_vip", false) }
+    var nicknameInput by remember { mutableStateOf(savedNickname.removePrefix("@")) }
+    var isVip by remember { mutableStateOf(prefs.getBoolean("is_vip", false)) }
     var isChecking by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val remote = AphorosApiClient.fetchUser(context)
+        if (remote.error == null) {
+            if (remote.registered && remote.nickname.isNotBlank()) {
+                val clean = remote.nickname.removePrefix("@")
+                savedNickname = clean
+                if (nicknameInput.isBlank()) nicknameInput = clean
+                prefs.edit().putString("profile_name", clean).apply()
+            }
+            isVip = remote.isVip
+            prefs.edit().putBoolean("is_vip", remote.isVip).apply()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -118,16 +114,17 @@ fun UserAccountScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (savedNickname.isNotBlank()) "@$savedNickname" else "Sem Nickname Registrado",
+                            text = if (savedNickname.isNotBlank()) "@${savedNickname.removePrefix("@")}" else "Sem Nickname Registrado",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                     }
+
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = if (isVip) Icons.Default.Star else Icons.Default.CheckCircle,
                             contentDescription = null,
-                            tint = if (isVip) Color(0xFFFFD700L) else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (isVip) Color(0xFFFFD700) else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -135,6 +132,7 @@ fun UserAccountScreen(
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
+
                     Text(
                         text = "ID da Conta: ${deviceId.take(10).uppercase()}",
                         style = MaterialTheme.typography.bodySmall,
@@ -156,10 +154,12 @@ fun UserAccountScreen(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
+
                     Text(
-                        text = "Seu nickname é exclusivo no aphorosV (ex: Y2KPBL). Ninguém mais poderá registrar o mesmo nome.",
+                        text = "Seu nickname é exclusivo no aphorosV (ex: Y2KPBL). Ninguém mais poderá registrar o mesmo @.",
                         style = MaterialTheme.typography.bodyMedium
                     )
+
                     OutlinedTextField(
                         value = nicknameInput,
                         onValueChange = { raw ->
@@ -171,6 +171,7 @@ fun UserAccountScreen(
                         singleLine = true,
                         label = { Text("Nickname Único (3 a 16 caracteres)") }
                     )
+
                     Button(
                         onClick = {
                             val candidate = nicknameInput.trim()
@@ -180,43 +181,21 @@ fun UserAccountScreen(
                                 return@Button
                             }
                             isChecking = true
-                            statusMessage = "Verificando disponibilidade..."
+                            statusMessage = "Conectando ao servidor aphorosV..."
                             isError = false
                             scope.launch {
-                                try {
-                                    val responseJson = withContext(Dispatchers.IO) {
-                                        val conn = URL("$ACCOUNT_SERVER_URL/register-nickname").openConnection() as HttpURLConnection
-                                        conn.requestMethod = "POST"
-                                        conn.connectTimeout = 5000
-                                        conn.readTimeout = 5000
-                                        conn.setRequestProperty("Content-Type", "application/json")
-                                        conn.doOutput = true
-                                        val payload = JSONObject()
-                                            .put("nickname", candidate)
-                                            .put("device_id", deviceId)
-                                            .toString()
-                                        conn.outputStream.write(payload.toByteArray())
-                                        conn.inputStream.bufferedReader().readText()
-                                    }
-                                    val json = JSONObject(responseJson)
-                                    val available = json.optBoolean("available", false)
-                                    if (available) {
-                                        prefs.edit().putString("profile_name", candidate).apply()
-                                        savedNickname = candidate
-                                        isError = false
-                                        statusMessage = "Nickname @$candidate registrado exclusivamente para você!"
-                                        Toast.makeText(context, "Conta salva com sucesso!", Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        isError = true
-                                        statusMessage = "O nickname @$candidate já está em uso por outro jogador."
-                                    }
-                                } catch (e: Exception) {
-                                    prefs.edit().putString("profile_name", candidate).apply()
-                                    savedNickname = candidate
+                                val res = AphorosApiClient.registerNickname(context, candidate)
+                                isChecking = false
+                                if (res.error == null && res.registered) {
+                                    val clean = res.nickname.removePrefix("@")
+                                    prefs.edit().putString("profile_name", clean).apply()
+                                    savedNickname = clean
                                     isError = false
-                                    statusMessage = "Nickname @$candidate salvo localmente (aguardando sincronização online)."
-                                } finally {
-                                    isChecking = false
+                                    statusMessage = "Nickname @$clean registrado exclusivamente para sua conta!"
+                                    Toast.makeText(context, "Conta salva na nuvem com sucesso!", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    isError = true
+                                    statusMessage = res.error ?: "Este @nickname já está em uso."
                                 }
                             }
                         },
@@ -225,7 +204,6 @@ fun UserAccountScreen(
                     ) {
                         Text(if (isChecking) "Verificando..." else "Registrar Nickname Único")
                     }
-
                     if (statusMessage.isNotEmpty()) {
                         Text(
                             text = statusMessage,
@@ -233,18 +211,17 @@ fun UserAccountScreen(
                             color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                         )
                     }
-
-                    HorizontalDivider()
-
-                    Button(
-                        onClick = onOpenVip,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (isVip) "Gerenciar Benefícios VIP" else "Conhecer Recursos VIP")
-                    }
                 }
+            }
+
+            HorizontalDivider()
+
+            Button(
+                onClick = onOpenVip,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (isVip) "Gerenciar Benefícios VIP" else "Conhecer Recursos VIP")
             }
         }
     }
 }
-
