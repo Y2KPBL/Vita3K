@@ -177,19 +177,20 @@ fun AppsListScreen(
                             ) {
                                 Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.apps_list_cd_delete_selected))
                             }
-                        } else {
-                            IconButton(onClick = { showSearchBar = true }) {
-                                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.apps_list_cd_search))
-                                                        IconButton(onClick = onOpenVip) {
+                                            } else {
+                        IconButton(onClick = { showSearchBar = true }) {
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.apps_list_cd_search))
+                        }
+                        IconButton(onClick = onOpenVip) {
                             Icon(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = "VIP",
-                                                                tint = Color(0xFFFFD700)
-                                }
-                            }
-                            IconButton(onClick = onOpenSettings) {
-                                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_cd_open))
-                            }
+                                tint = Color(0xFFFFD700L)
+                            )
+                        }
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_cd_open))
+                        }
                             IconButton(onClick = { showFilterSheet = true }) {
                                 Icon(Icons.Default.FilterList, contentDescription = stringResource(R.string.filter_cd_open))
                             }
