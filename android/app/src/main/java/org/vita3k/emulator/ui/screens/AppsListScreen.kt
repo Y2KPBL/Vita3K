@@ -184,7 +184,7 @@ fun AppsListScreen(
                             Icon(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = "VIP",
-                                tint = Color(0xFFFFD700)
+                                                                tint = Color(0xFFFFD700)
                                 }
                             }
                             IconButton(onClick = onOpenSettings) {
