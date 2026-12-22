@@ -12,29 +12,29 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowInsetsControllerCompat
 
-private val AppBackgroundColor = Color(0xFF0A1120)
-private val AppTopBarColor = Color(0xFF111C33)
+private val AppBackgroundColor = Color(0xFF18191B)
+private val AppTopBarColor = Color(0xFF222427)
 
 private val AppColorScheme = darkColorScheme(
-    primary = Color(0xFF3B82F6),
-    onPrimary = Color(0xFF04132C),
-    primaryContainer = Color(0xFF1D4ED8),
-    onPrimaryContainer = Color(0xFFDBEAFE),
-    secondary = Color(0xFF60A5FA),
-    onSecondary = Color(0xFF0A1120),
-    secondaryContainer = Color(0xFF1E293B),
-    onSecondaryContainer = Color(0xFFE2E8F0),
-    tertiary = Color(0xFF38BDF8),
-    onTertiary = Color(0xFF0A1120),
+    primary = Color(0xFFF1F3F5),
+    onPrimary = Color(0xFF18191B),
+    primaryContainer = Color(0xFF343A40),
+    onPrimaryContainer = Color(0xFFFFFFFF),
+    secondary = Color(0xFFCED4DA),
+    onSecondary = Color(0xFF18191B),
+    secondaryContainer = Color(0xFF2B2E33),
+    onSecondaryContainer = Color(0xFFF8F9FA),
+    tertiary = Color(0xFFADB5BD),
+    onTertiary = Color(0xFF18191B),
     background = AppBackgroundColor,
-    onBackground = Color(0xFFE8EEF7),
+    onBackground = Color(0xFFF8F9FA),
     surface = AppTopBarColor,
-    onSurface = Color(0xFFE8EEF7),
-    surfaceVariant = Color(0xFF16233E),
-    onSurfaceVariant = Color(0xFF94A3B8),
-    surfaceContainerHigh = Color(0xFF131F38),
-    surfaceContainerHighest = Color(0xFF1B2B4B),
-    outline = Color(0xFF334155),
+    onSurface = Color(0xFFF8F9FA),
+    surfaceVariant = Color(0xFF2B2E33),
+    onSurfaceVariant = Color(0xFFCED4DA),
+    surfaceContainerHigh = Color(0xFF32363B),
+    surfaceContainerHighest = Color(0xFF3D4248),
+    outline = Color(0xFF6C757D),
     error = Color(0xFFFF6B6B),
     onError = Color(0xFF1A0000)
 )
