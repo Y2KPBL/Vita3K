@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,7 +92,8 @@ fun AppNavigation(
     val trophyRouteActive = isTrophyRoute(currentBackStackEntry?.destination?.route)
     var showArchiveSourceDialog by remember { mutableStateOf(false) }
     var showStandaloneLicenseDialog by remember { mutableStateOf(false) }
-        var showPerformanceModePopup by remember { mutableStateOf(false) }
+            var showPerformanceModePopup by rememberSaveable { mutableStateOf(false) }
+    var hasShownPerformancePopup by rememberSaveable { mutableStateOf(false) }
     val startDestination by produceState<String?>(initialValue = null, key1 = context) {
             value = if (AppStorage.isInitialSetupCompleted(context)) ROUTE_APPS_LIST else ROUTE_INITIAL_SETUP    
     }
@@ -104,35 +106,68 @@ fun AppNavigation(
         }
     }
 
-        LaunchedEffect(installViewModel.completedInstallToken) {
+           LaunchedEffect(installViewModel.completedInstallToken) {
         if (installViewModel.completedInstallToken != 0L) {
             appsListViewModel.reloadAppsList()
             settingsViewModel.load(titleId = null, force = true)
-            showPerformanceModePopup = true
         }
+    }
+
+    fun applyPerformanceProfile(mode: Int) {
+        settingsViewModel.update {
+            cpuOpt = true
+            asyncPipelineCompilation = true
+            shaderCache = true
+            textureCache = true
+            when (mode) {
+                0 -> {
+                    resolutionMultiplier = 0.50f
+                    highAccuracy = false
+                    disableSurfaceSync = true
+                    anisotropicFiltering = 1
+                    vSync = false
+                }
+                1 -> {
+                    resolutionMultiplier = 0.75f
+                    highAccuracy = false
+                    disableSurfaceSync = true
+                    anisotropicFiltering = 2
+                    vSync = true
+                }
+                2 -> {
+                    resolutionMultiplier = 1.0f
+                    highAccuracy = true
+                    disableSurfaceSync = false
+                    anisotropicFiltering = 4
+                    vSync = true
+                }
+            }
+        }
+        settingsViewModel.save()
+        showPerformanceModePopup = false
     }
 
     if (showPerformanceModePopup) {
         AlertDialog(
-            onDismissRequest = { showPerformanceModePopup = false },
+            onDismissRequest = { applyPerformanceProfile(0) },
             title = { Text("Perfil de Desempenho - aphorosV", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Escolha o modo ideal para o seu aparelho (focado em FPS real na gameplay):")
+                    Text("Escolha o modo ideal para o seu aparelho (focado em FPS real no gameplay):")
                     Button(
-                        onClick = { showPerformanceModePopup = false },
+                        onClick = { applyPerformanceProfile(0) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Modo Leve (Padrão • 0.50x • Celulares Fracos)")
                     }
                     OutlinedButton(
-                        onClick = { showPerformanceModePopup = false },
+                        onClick = { applyPerformanceProfile(1) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Modo Médio (0.75x • Intermediários)")
                     }
                     OutlinedButton(
-                        onClick = { showPerformanceModePopup = false },
+                        onClick = { applyPerformanceProfile(2) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Modo Pesado (1.0x Nativo • Celulares Fortes)")
@@ -270,14 +305,17 @@ fun AppNavigation(
         popExitTransition = { ExitTransition.None }
     ) {
         composable(ROUTE_INITIAL_SETUP) {
-            val completeSetup: () -> Unit = {
-                AppStorage.setInitialSetupCompleted(context, true)
+                    val completeSetup: () -> Unit = {
+            AppStorage.setInitialSetupCompleted(context, true)
+            if (!hasShownPerformancePopup) {
+                hasShownPerformancePopup = true
                 showPerformanceModePopup = true
-                navController.navigate(ROUTE_APPS_LIST) {
-                    launchSingleTop = true
-                    popUpTo(ROUTE_INITIAL_SETUP) { inclusive = true }
-                }
             }
+            navController.navigate(ROUTE_APPS_LIST) {
+                launchSingleTop = true
+                popUpTo(ROUTE_INITIAL_SETUP) { inclusive = true }
+                
+                    }
 
             InitialSetupScreen(
                 firmwareInstallState = appsListViewModel.firmwareInstallState,
