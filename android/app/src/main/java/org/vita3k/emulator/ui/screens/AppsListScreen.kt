@@ -496,13 +496,13 @@ private data class ParsedAppVersion(
 )
 
 private const val ABOUT_DESCRIPTION_HTML =
-    """Vita3K is the world's first functional PS Vita and PS TV emulator, open source and written in C++ for Windows, Linux, macOS, and Android. Visit <a href="https://vita3k.org/quickstart">vita3k.org</a> for more info, browse the project on <a href="https://github.com/Vita3K/Vita3K">GitHub</a> if you want to contribute, or support us on <a href="https://ko-fi.com/vita3k">Ko-fi</a>."""
+    """<b>aphorosV</b> — Desenvolvido por <b>PBL2YK</b>.<br><br>Emulador de PS Vita e PS TV para Android, criado como um fork otimizado de código aberto baseado no projeto <a href="https://github.com">Vita3K</a> (C++ e Kotlin / Jetpack Compose), focado em desempenho máximo em GPUs móveis e controles adaptados.<br><br><b>Como e onde foi desenvolvido:</b><br>Desenvolvido por <b>PBL2YK</b> diretamente pelo smartphone e compilado em nuvem via <b>GitHub Actions</b>, utilizando <b>Android NDK / CMake</b>, <b>Vulkan API</b> e arquitetura moderna Android."""
 
 private const val ABOUT_CREDIT_HTML =
-    """Icon by <a href="https://gordonmackayillustration.blogspot.com">Gordon Mackay</a>."""
+    """Créditos do núcleo original ao projeto <a href="https://vita3k.org">Vita3K</a> e colaboradores (licença GPLv2). Ícone base por <a href="https://blogspot.com">Gordon Mackay</a>."""
 
 private const val ABOUT_FOOTER_HTML =
-    """<a href="https://vita3k.org">Website</a> | <a href="https://github.com/Vita3K/Vita3K">GitHub</a> | <a href="https://ko-fi.com/vita3k">Ko-fi</a> | <a href="https://discord.com/invite/6aGwQzh">Discord</a>"""
+    """<a href="https://github.com">GitHub aphorosV</a> | <a href="https://vita3k.org">Vita3K Original</a>"""
 
 @Composable
 private fun AppsEmptyState(
@@ -860,7 +860,7 @@ private fun AboutSheet(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.apps_list_app_title),
+                                            text = "aphorosV",
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
