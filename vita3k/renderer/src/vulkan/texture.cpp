@@ -609,17 +609,16 @@ void VKTextureCache::configure_sampler(size_t index, const SceGxmTexture &textur
         .addressModeU = texture::translate_address_mode(uaddr),
         .addressModeV = texture::translate_address_mode(vaddr),
         .addressModeW = vk::SamplerAddressMode::eRepeat,
-        .mipLodBias = (static_cast<float>(texture.lod_bias) - 31.f) / 8.f,
-        .maxAnisotropy = static_cast<float>(anisotropic_filtering),
+        .        .mipLodBias = std::max(0.5f, (static_cast<float>(texture.lod_bias) - 31.f) / 8.f),
+        .maxAnisotropy = 1.0f,
         .compareEnable = VK_FALSE,
         .minLod = static_cast<float>(texture.true_lod_min()),
         .maxLod = 1.0f,
         .unnormalizedCoordinates = VK_FALSE,
     };
 
-    // textures that are point-sampled or have no mipmaps (lookup tables...) can contain data other than color
-    sampler_info.anisotropyEnable = (anisotropic_filtering > 1) && (sampler_info.magFilter != vk::Filter::eNearest || sampler_info.minFilter != vk::Filter::eNearest)
-        && has_mipmaps;
+    sampler_info.anisotropyEnable = VK_FALSE;
+    
 
     sampler = state.device.createSampler(sampler_info);
 }
