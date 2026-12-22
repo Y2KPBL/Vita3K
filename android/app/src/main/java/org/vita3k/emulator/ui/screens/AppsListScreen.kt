@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.*
@@ -109,6 +110,7 @@ fun AppsListScreen(
         onInstallClick: () -> Unit,
     onDownloadMainFirmware: () -> Unit = {},
     onDownloadFontPackage: () -> Unit = {},
+        onOpenVip: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenTrophyManager: () -> Unit = {},
     onOpenUserManagement: () -> Unit = {},
@@ -178,6 +180,12 @@ fun AppsListScreen(
                         } else {
                             IconButton(onClick = { showSearchBar = true }) {
                                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.apps_list_cd_search))
+                                                        IconButton(onClick = onOpenVip) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = "VIP",
+                                tint = Color(0xFFFFD700)
+                                }
                             }
                             IconButton(onClick = onOpenSettings) {
                                 Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_cd_open))
