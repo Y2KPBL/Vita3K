@@ -195,7 +195,7 @@ fun VipScreen(onBack: () -> Unit) {
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    OutlinedTextField(
+                                        OutlinedTextField(
                         value = profileName,
                         onValueChange = {
                             profileName = it
@@ -205,10 +205,31 @@ fun VipScreen(onBack: () -> Unit) {
                         singleLine = true,
                         label = { Text("Nome do seu perfil") }
                     )
+                    Button(
+                        onClick = {
+                            val cleanName = profileName.trim()
+                            if (cleanName.isNotEmpty()) {
+                                val tag = cleanName.uppercase().replace(" ", "").take(4) +
+                                    "-" + (cleanName.hashCode().and(0xFFFF).toString(16).uppercase())
+                                prefs.edit()
+                                    .putString("profile_name", cleanName)
+                                    .putString("profile_tag", tag)
+                                    .apply()
+                                profileName = cleanName
+                                statusText = "Perfil criado: $cleanName (#$tag)"
+                                Toast.makeText(context, "Perfil salvo com sucesso!", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        enabled = profileName.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Criar / Salvar Perfil")
+                    }
                     Text(
-                        text = "• Catálogo de Homebrews (.vpk) legais\n• Traduções PT-BR e mods rePatch\n• Perfis de FPS otimizados por jogo\n• Backup de saves na nuvem\n• Caixa de Opinião VIP",
+                        text = "• Acesso antecipado às atualizações (Beta)\n• Perfis de FPS prontos por jogo (1-Clique)\n• Temas visuais e cores exclusivas da interface\n• Overlays de controle customizados (Skins)\n• Selo de Apoiador e prioridade na Caixa de Ideias\n• Gerador de convite VIP gratuito para 1 amigo",
                         style = MaterialTheme.typography.bodyMedium
                     )
+                    
                     if (!isVip) {
                         Button(
                             onClick = {
