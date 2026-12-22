@@ -289,67 +289,6 @@ private fun WelcomePage() {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FirmwareSetupPage(
-    firmwareInstallState: FirmwareInstallState,
-    firmwareLocaleIndex: Int,
-    onFirmwareLocaleSelected: (Int) -> Unit,
-    onInstallFirmware: () -> Unit
-) {
-    val uriHandler = LocalUriHandler.current
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.initial_setup_firmware_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = setupTextColor
-        )
-        Text(
-            text = stringResource(R.string.initial_setup_firmware_body),
-            style = MaterialTheme.typography.bodyLarge,
-            color = setupTextColor
-        )
-
-        FirmwareCard(
-            title = stringResource(R.string.initial_setup_preinstall_title),
-            installed = firmwareInstallState.components.preinstalled,
-            missingStatusText = stringResource(R.string.initial_setup_status_optional)
-        ) {
-            if (!firmwareInstallState.components.preinstalled) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    FilledTonalButton(onClick = { uriHandler.openUri(FirmwareLinks.PREINSTALL_URL) }) {
-                        Text(stringResource(R.string.initial_setup_download))
-                    }
-                    Button(onClick = onInstallFirmware) {
-                        Text(stringResource(R.string.initial_setup_install_pup))
-                    }
-                }
-            }
-        }
-
-        FirmwareCard(
-            title = stringResource(R.string.initial_setup_main_title),
-            installed = firmwareInstallState.components.main
-        ) {
-            if (!firmwareInstallState.components.main) {
-                FirmwareLanguagePicker(
-                    selectedIndex = firmwareLocaleIndex,
-                    onSelected = onFirmwareLocaleSelected
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
 @Composable
 private fun FirmwareSetupPage(
     firmwareInstallState: FirmwareInstallState,
