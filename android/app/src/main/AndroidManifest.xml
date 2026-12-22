@@ -93,7 +93,7 @@
     -->
     <application android:name=".Vita3KApplication"
                          android:usesCleartextTraffic="true"
-                android:label="batataV"
+                android:label="aphorosV"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
