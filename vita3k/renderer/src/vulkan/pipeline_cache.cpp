@@ -657,7 +657,7 @@ vk::RenderPass PipelineCache::retrieve_render_pass(vk::Format format, bool force
         .samples = vk::SampleCountFlagBits::e1,
         .loadOp = load_op,
         .storeOp = store_op,
-        .        .stencilLoadOp = force_load ? load_op : vk::AttachmentLoadOp::eDontCare,
+                .stencilLoadOp = force_load ? load_op : vk::AttachmentLoadOp::eDontCare,
         .stencilStoreOp = vk::AttachmentStoreOp::eDontCare,
         .initialLayout = force_load ? vk::ImageLayout::eDepthStencilReadOnlyOptimal : vk::ImageLayout::eUndefined,
         .finalLayout = vk::ImageLayout::eDepthStencilReadOnlyOptimal
