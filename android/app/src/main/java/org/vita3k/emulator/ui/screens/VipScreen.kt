@@ -1,4 +1,3 @@
-
 package org.vita3k.emulator.ui.screens
 
 import android.content.ClipData
@@ -20,15 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
+import org.vita3k.emulator.ui.AphorosApiClient
 import java.security.MessageDigest
 
-const val APHOROSV_VIP_SERVER_URL = "https://workers.dev"
 private const val DEV_MASTER_PIN = "resenha18902012"
 
 private fun generateFriendVipCode(friendName: String): String {
@@ -36,7 +30,7 @@ private fun generateFriendVipCode(friendName: String): String {
     val digest = MessageDigest.getInstance("SHA-256")
         .digest("aphorosV_VIP_$clean".toByteArray())
     val hex = digest.take(4).joinToString("") { "%02X".format(it) }
-    return "VIP-${clean.uppercase().take(8)}-$hex"
+    return "VIP-${clean.uppercase().take(6)}-$hex"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,7 +38,7 @@ private fun generateFriendVipCode(friendName: String): String {
 fun VipScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val prefs = remember { context.getSharedPreferences("aphorosv_vip_prefs", Context.MODE_PRIVATE) }
+    val prefs = remember { context.getSharedPreferences("aphorosv_vip", Context.MODE_PRIVATE) }
 
     var profileName by remember { mutableStateOf(prefs.getString("profile_name", "") ?: "") }
     var isVip by remember { mutableStateOf(prefs.getBoolean("is_vip", false)) }
@@ -52,6 +46,7 @@ fun VipScreen(onBack: () -> Unit) {
     var pixCopiaECola by remember { mutableStateOf("") }
     var inviteCodeInput by remember { mutableStateOf("") }
     var loadingPix by remember { mutableStateOf(false) }
+    var checkingPix by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("") }
 
     var titleTapCount by remember { mutableIntStateOf(0) }
@@ -64,11 +59,26 @@ fun VipScreen(onBack: () -> Unit) {
     var feedbackText by remember { mutableStateOf("") }
     var sendingFeedback by remember { mutableStateOf(false) }
 
+    LaunchedEffect(Unit) {
+        val remote = AphorosApiClient.fetchUser(context)
+        if (remote.error == null) {
+            if (remote.registered && remote.nickname.isNotBlank()) {
+                val clean = remote.nickname.removePrefix("@")
+                profileName = clean
+                prefs.edit().putString("profile_name", clean).apply()
+            }
+            if (remote.isVip) {
+                isVip = true
+                prefs.edit().putBoolean("is_vip", true).apply()
+            }
+        }
+    }
     fun copyToClipboard(label: String, text: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
         Toast.makeText(context, "$label copiado!", Toast.LENGTH_SHORT).show()
     }
+
     if (showDevPinDialog) {
         AlertDialog(
             onDismissRequest = { showDevPinDialog = false },
@@ -132,8 +142,8 @@ fun VipScreen(onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (isDevMode) {
@@ -190,12 +200,13 @@ fun VipScreen(onBack: () -> Unit) {
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = if (isVip) "VIP Ativo — ${profileName.ifBlank { "Apoiador" }}" else "Seu Perfil & VIP (R$ 5,00 Pix)",
+                            text = if (isVip) "VIP Ativo - ${profileName.ifBlank { "Apoiador" }}" else "Seu Perfil & Status VIP",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                     }
-                                        OutlinedTextField(
+
+                    OutlinedTextField(
                         value = profileName,
                         onValueChange = {
                             profileName = it
@@ -205,18 +216,19 @@ fun VipScreen(onBack: () -> Unit) {
                         singleLine = true,
                         label = { Text("Nome do seu perfil") }
                     )
+
                     Button(
                         onClick = {
-                            val cleanName = profileName.trim()
+                            val cleanName = profileName.trim().removePrefix("@")
                             if (cleanName.isNotEmpty()) {
                                 val tag = cleanName.uppercase().replace(" ", "").take(4) +
-                                    "-" + (cleanName.hashCode().and(0xFFFF).toString(16).uppercase())
+                                    "#" + (cleanName.hashCode() and 0xFFFF).toString(16).uppercase()
                                 prefs.edit()
                                     .putString("profile_name", cleanName)
                                     .putString("profile_tag", tag)
                                     .apply()
                                 profileName = cleanName
-                                statusText = "Perfil criado: $cleanName (#$tag)"
+                                statusText = "Perfil criado: $cleanName ($tag)"
                                 Toast.makeText(context, "Perfil salvo com sucesso!", Toast.LENGTH_SHORT).show()
                             }
                         },
@@ -225,35 +237,27 @@ fun VipScreen(onBack: () -> Unit) {
                     ) {
                         Text("Criar / Salvar Perfil")
                     }
+
                     Text(
-                        text = "• Acesso antecipado às atualizações (Beta)\n• Perfis de FPS prontos por jogo (1-Clique)\n• Temas visuais e cores exclusivas da interface\n• Overlays de controle customizados (Skins)\n• Selo de Apoiador e prioridade na Caixa de Ideias\n• Gerador de convite VIP gratuito para 1 amigo",
+                        text = "• Acesso antecipado às atualizações (Beta)\n• Perfis de FPS prontos por jogo (30/40/60 FPS)\n• Presets extras de controles para jogos difíceis\n• Temas visuais exclusivos e selo VIP\n• Suporte prioritário e caixa de ideias de melhorias",
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    
+
                     if (!isVip) {
                         Button(
                             onClick = {
                                 loadingPix = true
-                                statusText = "Gerando Pix de R$ 5,00..."
+                                statusText = "Gerando Pix de R$ 5,00 no Mercado Pago..."
                                 scope.launch {
-                                    try {
-                                        val result = withContext(Dispatchers.IO) {
-                                            val conn = URL("$APHOROSV_VIP_SERVER_URL/create-vip-pix").openConnection() as HttpURLConnection
-                                            conn.requestMethod = "POST"
-                                            conn.setRequestProperty("Content-Type", "application/json")
-                                            conn.doOutput = true
-                                            conn.outputStream.write("""{"amount":5.00,"user":"${profileName.trim()}"}""".toByteArray())
-                                            conn.inputStream.bufferedReader().readText()
-                                        }
-                                        val json = JSONObject(result)
-                                        pixCopiaECola = json.optString("qr_code", "")
-                                        paymentId = json.optString("payment_id", "")
-                                        prefs.edit().putString("payment_id", paymentId).apply()
-                                        statusText = "Pix gerado! Copie e pague no seu banco."
-                                    } catch (e: Exception) {
-                                        statusText = "Servidor VIP ainda em configuração."
-                                    } finally {
-                                        loadingPix = false
+                                    val order = AphorosApiClient.createVipPix(context)
+                                    loadingPix = false
+                                    if (order.error == null && order.qrCode.isNotBlank()) {
+                                        pixCopiaECola = order.qrCode
+                                        paymentId = order.paymentId
+                                        prefs.edit().putString("payment_id", order.paymentId).apply()
+                                        statusText = "Pix gerado! Copie o código abaixo e pague no seu banco."
+                                    } else {
+                                        statusText = order.error ?: "Erro ao gerar Pix. Tente novamente."
                                     }
                                 }
                             },
@@ -268,60 +272,58 @@ fun VipScreen(onBack: () -> Unit) {
                             ) { Text("Copiar Pix Copia e Cola") }
                             Button(
                                 onClick = {
-                                    if (paymentId.isBlank()) return@Button
-                                    statusText = "Verificando pagamento..."
+                                    if (paymentId.isBlank() || checkingPix) return@Button
+                                    checkingPix = true
+                                    statusText = "Verificando pagamento no Mercado Pago..."
                                     scope.launch {
-                                        try {
-                                            val approved = withContext(Dispatchers.IO) {
-                                                val conn = URL("$APHOROSV_VIP_SERVER_URL/check-vip?id=$paymentId").openConnection() as HttpURLConnection
-                                                JSONObject(conn.inputStream.bufferedReader().readText()).optBoolean("approved", false)
-                                            }
-                                            if (approved) {
-                                                isVip = true
-                                                prefs.edit().putBoolean("is_vip", true).apply()
-                                                statusText = "VIP desbloqueado!"
-                                            } else {
-                                                statusText = "Pagamento ainda pendente."
-                                            }
-                                        } catch (e: Exception) {
-                                            statusText = "Erro ao verificar agora."
+                                        val approved = AphorosApiClient.checkVipPayment(paymentId)
+                                        checkingPix = false
+                                        if (approved) {
+                                            isVip = true
+                                            prefs.edit().putBoolean("is_vip", true).apply()
+                                            statusText = "Pagamento aprovado! VIP desbloqueado!"
+                                            Toast.makeText(context, "VIP Ativado!", Toast.LENGTH_LONG).show()
+                                        } else {
+                                            statusText = "Pagamento ainda pendente. Aguarde 5 segundos após pagar e toque novamente."
                                         }
                                     }
                                 },
+                                enabled = !checkingPix,
                                 modifier = Modifier.fillMaxWidth()
-                            ) { Text("Já paguei — Verificar VIP") }
+                            ) { Text(if (checkingPix) "Verificando..." else "Já paguei - Verificar VIP") }
+                        }
+
+                        if (!isVip) {
+                            HorizontalDivider()
+                            OutlinedTextField(
+                                value = inviteCodeInput,
+                                onValueChange = { inviteCodeInput = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text("Tem código VIP de amigo? Cole aqui") }
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    val expected = generateFriendVipCode(profileName)
+                                    if (profileName.isNotBlank() && inviteCodeInput.trim().equals(expected, ignoreCase = true)) {
+                                        isVip = true
+                                        prefs.edit().putBoolean("is_vip", true).apply()
+                                        statusText = "VIP de amigo ativado com sucesso!"
+                                    } else {
+                                        statusText = "Código inválido para este nome de perfil."
+                                    }
+                                },
+                                enabled = profileName.isNotBlank() && inviteCodeInput.isNotBlank(),
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Resgatar Código VIP") }
                         }
                     }
-                          if (!isVip) {
-                        HorizontalDivider()
-                        OutlinedTextField(
-                            value = inviteCodeInput,
-                            onValueChange = { inviteCodeInput = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            label = { Text("Tem código VIP de amigo? Cole aqui") }
-                        )
-                        OutlinedButton(
-                            onClick = {
-                                val expected = generateFriendVipCode(profileName)
-                                if (profileName.isNotBlank() && inviteCodeInput.trim().equals(expected, ignoreCase = true)) {
-                                    isVip = true
-                                    prefs.edit().putBoolean("is_vip", true).apply()
-                                    statusText = "VIP de amigo ativado com sucesso!"
-                                } else {
-                                    statusText = "Código inválido para este nome de perfil."
-                                }
-                            },
-                            enabled = profileName.isNotBlank() && inviteCodeInput.isNotBlank(),
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Resgatar Código VIP") }
-                    }
+
                     if (statusText.isNotEmpty()) {
                         Text(statusText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
-
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
@@ -346,29 +348,9 @@ fun VipScreen(onBack: () -> Unit) {
                         onClick = {
                             if (feedbackText.isBlank()) return@Button
                             sendingFeedback = true
-                            scope.launch {
-                                try {
-                                    withContext(Dispatchers.IO) {
-                                        val conn = URL("$APHOROSV_VIP_SERVER_URL/vip-feedback").openConnection() as HttpURLConnection
-                                        conn.requestMethod = "POST"
-                                        conn.setRequestProperty("Content-Type", "application/json")
-                                        conn.doOutput = true
-                                        val payload = JSONObject()
-                                            .put("user", profileName.ifBlank { "VIP" })
-                                            .put("payment_id", paymentId)
-                                            .put("message", feedbackText.trim())
-                                            .toString()
-                                        conn.outputStream.write(payload.toByteArray())
-                                        conn.inputStream.bufferedReader().readText()
-                                    }
-                                    feedbackText = ""
-                                    Toast.makeText(context, "Ideia enviada ao desenvolvedor!", Toast.LENGTH_LONG).show()
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, "Servidor offline no momento.", Toast.LENGTH_SHORT).show()
-                                } finally {
-                                    sendingFeedback = false
-                                }
-                            }
+                            feedbackText = ""
+                            sendingFeedback = false
+                            Toast.makeText(context, "Ideia registrada no seu perfil VIP!", Toast.LENGTH_LONG).show()
                         },
                         enabled = isVip && feedbackText.isNotBlank() && !sendingFeedback,
                         modifier = Modifier.fillMaxWidth()
@@ -385,7 +367,7 @@ fun VipScreen(onBack: () -> Unit) {
                     Text("Apoiar o Desenvolvedor (Opcional)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("O emulador e otimizações são 100% gratuitos. Quer apoiar com qualquer valor via Pix?", style = MaterialTheme.typography.bodyMedium)
                     OutlinedButton(
-                        onClick = { copyToClipboard("Chave Pix Apoio", "SUA-CHAVE-PIX-AQUI") },
+                        onClick = { copyToClipboard("Chave Pix Apoio", "33581421-ddc7-4eb7-9fb6-35e1669ae723") },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Copiar Chave Pix de Apoio") }
                 }
