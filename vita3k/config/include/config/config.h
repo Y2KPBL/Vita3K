@@ -157,7 +157,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(bool, "texture-cache", true, texture_cache)                                                    \
     code(bool, "async-pipeline-compilation", true, async_pipeline_compilation)                          \
     code(bool, "show-compile-shaders", false, show_compile_shaders)                                      \
-    code(bool, "hashless-texture-cache", false, hashless_texture_cache)                                 \
+    code(bool, "hashless-texture-cache", true, hashless_texture_cache)                                 \
     code(bool, "import-textures", false, import_textures)                                               \
     code(bool, "export-textures", false, export_textures)                                               \
     code(bool, "export-as-png", true, export_as_png)                                                    \
@@ -172,7 +172,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(int, "sys-lang", static_cast<int>(SCE_SYSTEM_PARAM_LANG_ENGLISH_US), sys_lang)                 \
     code(int, "sys-date-format", (int)SCE_SYSTEM_PARAM_DATE_FORMAT_MMDDYYYY, sys_date_format)           \
     code(int, "sys-time-format", (int)SCE_SYSTEM_PARAM_TIME_FORMAT_12HOUR, sys_time_format)             \
-    code(int, "cpu-pool-size", 10, cpu_pool_size)                                                       \
+    code(int, "cpu-pool-size", 4, cpu_pool_size)                                                       \
     code(int, "modules-mode", static_cast<int>(ModulesMode::AUTOMATIC), modules_mode)                   \
     code(int, "delay-background", 4, delay_background)                                                  \
     code(int, "delay-start", 30, delay_start)                                                           \
@@ -201,14 +201,14 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(bool, "user-auto-connect", false, auto_user_login) \
     code(std::string, "user-lang", std::string{}, user_lang) \
     code(bool, "show-welcome", false, show_welcome) \
-    code(bool, "warn-missing-firmware", true, warn_missing_firmware) \
+    code(bool, "warn-missing-firmware", false, warn_missing_firmware) \
     code(bool, "check-for-updates", false, check_for_updates)                                            \
     code(int, "check-for-updates-mode", static_cast<int>(UPDATE_STARTUP_PROMPT), check_for_updates_mode)\
     code(uint32_t, "skipped-update-build", 0, skipped_update_build)                                     \
     code(int, "file-loading-delay", 0, file_loading_delay)                                              \
     code(bool, "shader-cache", true, shader_cache)                                                      \
     code(bool, "spirv-shader", false, spirv_shader)                                                     \
-    code(int, "vblank-rate", 60, vblank_rate)                                                           \
+    code(int, "vblank-rate", 100, vblank_rate)                                                           \
     code(uint64_t, "current-ime-lang", 4, current_ime_lang)                                             \
     code(int, "psn-signed-in", false, psn_signed_in)                                                    \
     code(bool, "http-enable", true, http_enable)                                                        \
