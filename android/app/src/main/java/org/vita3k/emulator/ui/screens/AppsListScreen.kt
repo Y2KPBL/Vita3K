@@ -666,7 +666,7 @@ private fun AppsListTitle(appVersion: String) {
 
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            text = "batataV",
+            text = "aphorosV",
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
