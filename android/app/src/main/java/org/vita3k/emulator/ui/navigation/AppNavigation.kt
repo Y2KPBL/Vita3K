@@ -18,6 +18,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -95,11 +104,43 @@ fun AppNavigation(
         }
     }
 
-    LaunchedEffect(installViewModel.completedInstallToken) {
+        LaunchedEffect(installViewModel.completedInstallToken) {
         if (installViewModel.completedInstallToken != 0L) {
             appsListViewModel.reloadAppsList()
             settingsViewModel.load(titleId = null, force = true)
+            showPerformanceModePopup = true
         }
+    }
+
+    if (showPerformanceModePopup) {
+        AlertDialog(
+            onDismissRequest = { showPerformanceModePopup = false },
+            title = { Text("Perfil de Desempenho - aphorosV", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Escolha o modo ideal para o seu aparelho (focado em FPS real na gameplay):")
+                    Button(
+                        onClick = { showPerformanceModePopup = false },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Modo Leve (Padrão • 0.50x • Celulares Fracos)")
+                    }
+                    OutlinedButton(
+                        onClick = { showPerformanceModePopup = false },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Modo Médio (0.75x • Intermediários)")
+                    }
+                    OutlinedButton(
+                        onClick = { showPerformanceModePopup = false },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Modo Pesado (1.0x Nativo • Celulares Fortes)")
+                    }
+                }
+            },
+            confirmButton = {}
+        )
     }
 
     fun requestInstallPicker(type: InstallType) {
@@ -231,6 +272,7 @@ fun AppNavigation(
         composable(ROUTE_INITIAL_SETUP) {
             val completeSetup: () -> Unit = {
                 AppStorage.setInitialSetupCompleted(context, true)
+                showPerformanceModePopup = true
                 navController.navigate(ROUTE_APPS_LIST) {
                     launchSingleTop = true
                     popUpTo(ROUTE_INITIAL_SETUP) { inclusive = true }
