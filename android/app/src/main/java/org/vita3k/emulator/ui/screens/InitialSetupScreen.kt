@@ -279,7 +279,7 @@ private fun WelcomePage() {
             Spacer(modifier = Modifier.height(18.dp))
 
             Text(
-                text = stringResource(R.string.initial_setup_piracy_notice),
+                            text = "O aphorosV não apoia a pirataria. Você deve fazer o dump dos seus próprios jogos.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 fontWeight = FontWeight.Medium,
