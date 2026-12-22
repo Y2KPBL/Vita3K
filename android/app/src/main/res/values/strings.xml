@@ -160,7 +160,7 @@
     <!-- About sheet -->
     <string name="about_build">Build: %1$s</string>
     <string name="about_revision">Revision: %1$s</string>
-    <string name="about_legal_notice">Vita3K does not condone piracy. You must dump your own games.</string>
+    <string name="about_legal_notice">aphorosV does not condone piracy. You must dump your own games.</string>
 
     <!-- Updates -->
     <string name="updates_check_title">Check for Updates</string>
@@ -170,7 +170,7 @@
     <string name="updates_official_available_title">Official Build Available</string>
     <string name="updates_latest_build">Latest build</string>
     <string name="updates_open_download_page">Open Download Page</string>
-    <string name="updates_summary_available">A newer Vita3K build is available.\n\nCurrent version: %1$s\nLatest version: %2$s</string>
+    <string name="updates_summary_available">A newer aphorosV build is available.\n\nCurrent version: %1$s\nLatest version: %2$s</string>
     <string name="updates_summary_available_with_date">A newer Vita3K build is available.\n\nCurrent version: %1$s\nLatest version: %2$s\nPublished: %3$s</string>
     <string name="updates_summary_custom_build">You are currently running a non-official or PR build.\n\nIf you update, you will switch to the latest official build and will no longer be on this custom or PR build.\n\nLatest official build: %1$s</string>
     <string name="updates_summary_custom_build_with_date">You are currently running a non-official or PR build.\n\nIf you update, you will switch to the latest official build and will no longer be on this custom or PR build.\n\nLatest official build: %1$s\nPublished: %2$s</string>
@@ -254,7 +254,7 @@
     <string name="install_result_partial_title">Install Complete</string>
     <string name="install_result_failed_title">Install Failed</string>
     <string name="install_notification_channel_name">Install progress</string>
-    <string name="install_notification_channel_desc">Keeps content installs running while Vita3K is backgrounded.</string>
+    <string name="install_notification_channel_desc">Keeps content installs running while aphorosV is backgrounded.</string>
     <string name="install_archive_source_title">Install Archive</string>
     <string name="install_archive_source_message">Choose a single archive file or a folder containing multiple .zip and .vpk archives.</string>
     <string name="install_archive_source_file">Select archive file</string>
