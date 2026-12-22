@@ -314,7 +314,7 @@ fun AppNavigation(
             navController.navigate(ROUTE_APPS_LIST) {
                 launchSingleTop = true
                 popUpTo(ROUTE_INITIAL_SETUP) { inclusive = true }
-                
+            }
                     }
 
             InitialSetupScreen(
