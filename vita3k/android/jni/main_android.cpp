@@ -26,6 +26,8 @@
 #include <SDL3/SDL_main.h>
 
 #include <string>
+#include <sys/resource.h>
+#include <unistd.h>
 
 namespace {
 
@@ -64,6 +66,7 @@ extern "C" {
 // SDL3 entry point — called by SDLActivity's native thread when the Emulator activity starts.
 // argv is populated from Emulator.getArguments(), e.g. {"-r", "PCSE00000"}.
 SDLMAIN_DECLSPEC int SDL_main(int argc, char *argv[]) {
+        setpriority(PRIO_PROCESS, 0, -16);
     std::string title_id;
     for (int i = 0; i < argc; i++) {
         if (std::string(argv[i]) == "-r" && i + 1 < argc) {
@@ -92,6 +95,7 @@ SDLMAIN_DECLSPEC int SDL_main(int argc, char *argv[]) {
         .on_init = [emuenv] { set_display_rotation(emuenv->motion, get_display_rotation()); },
         .on_window = [](SDL_Window *window) { ime::set_sdl_window(window); },
         .on_launch = [](const std::string &game_id) {
+                        setpriority(PRIO_PROCESS, 0, -16);
             JNIEnv *jni_env = reinterpret_cast<JNIEnv *>(SDL_GetAndroidJNIEnv());
             if (!jni_env)
                 return;
