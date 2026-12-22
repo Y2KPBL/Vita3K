@@ -706,6 +706,7 @@ private fun SessionTab(
         }
     }
 }
+}
 
 @Composable
 private fun CustomConfigSection(
@@ -1070,7 +1071,7 @@ private fun EmbeddedSettingsTab(
         SettingsNote(text = stringResource(R.string.emulation_runtime_note))
     }
 }
-}
+
 @Composable
 private fun ControlsEditorBar(
     visibleState: MutableTransitionState<Boolean>,
