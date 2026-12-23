@@ -910,7 +910,7 @@ private fun ControlsTab(
                             sessionViewModel.showStatusMessage("Preset exclusivo VIP!")
                         } else {
                             val current = sessionViewModel.currentOverlayConfig()
-                            sessionViewModel.updateOverlayConfig(activity) { current.copy(opacity = 0.25f) }
+                            sessionViewModel.updateOverlayConfig(activity) { current.copy(overlayOpacity = 42) }
                             sessionViewModel.showStatusMessage("Preset VIP: Visão Limpa (42% opacidade)")
                         }
                     },
@@ -924,7 +924,7 @@ private fun ControlsTab(
                             sessionViewModel.showStatusMessage("Preset exclusivo VIP!")
                         } else {
                             val current = sessionViewModel.currentOverlayConfig()
-                            sessionViewModel.updateOverlayConfig(activity) { current.copy(scale = 1.15f, opacity = 0.85f) }
+                            sessionViewModel.updateOverlayConfig(activity) { current.copy(overlayOpacity = 85, overlayScale = 118) }
                             sessionViewModel.showStatusMessage("Preset VIP: Ação / Rayman Pro")
                         }
                     },
