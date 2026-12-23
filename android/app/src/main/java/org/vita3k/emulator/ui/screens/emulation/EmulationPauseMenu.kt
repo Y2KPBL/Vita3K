@@ -609,7 +609,7 @@ private fun SessionTab(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Perfil de Desempenho - aphorosV",
+                    text = "Perfil de Desempenho - cetusX",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
