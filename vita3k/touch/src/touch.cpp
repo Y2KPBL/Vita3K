@@ -162,7 +162,9 @@ void touch_vsync_update(EmuEnvState &emuenv) {
     static int lift_frames = 0;
     static uint8_t virtual_touch_id = 1;
 
-    if (murfy_active) {
+        const bool has_real_touch = (touch.finger_count > 0 || touch.touchpad_finger_count > 0);
+
+    if (murfy_active && !has_real_touch) {
         if (!prev_murfy_active) {
             cursor_x = 960.0f;
             cursor_y = 544.0f;
@@ -184,7 +186,7 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             cursor_y = std::clamp(cursor_y + smooth_ly * 11.0f, 60.0f, 1020.0f);
         }
 
-                if (b_held && !prev_b_held) {
+        if (b_held && !prev_b_held) {
             b_press_start_us = timestamp;
             tap_hold_until_us = timestamp + 160000;
             tickle_step = 0;
@@ -221,8 +223,8 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             if (is_holding && !stick_moved) {
                 constexpr float two_pi = 6.28318530718f;
                 const float angle = (static_cast<float>(tickle_step) / 12.0f) * two_pi;
-                touch_x = std::clamp(cursor_x + std::cos(angle) * 28.0f, 80.0f, 1840.0f);
-                touch_y = std::clamp(cursor_y + std::sin(angle) * 28.0f, 60.0f, 1020.0f);
+                touch_x = std::clamp(cursor_x + std::cos(angle) * 32.0f, 80.0f, 1840.0f);
+                touch_y = std::clamp(cursor_y + std::sin(angle) * 32.0f, 60.0f, 1020.0f);
                 tickle_step = (tickle_step + 1) % 12;
             }
         } else if (stick_moved) {
@@ -248,7 +250,9 @@ void touch_vsync_update(EmuEnvState &emuenv) {
         touch.touch_buffer_idx %= MAX_TOUCH_BUFFER_SAVED;
         touch.sample_count++;
     } else {
-        prev_murfy_active = false;
+        if (!murfy_active) {
+            prev_murfy_active = false;
+        }
         prev_b_held = false;
         b_press_start_us = 0;
         tap_hold_until_us = 0;
@@ -475,8 +479,8 @@ int toggle_touchscreen(TouchState &state) {
 int touch_get(const SceUID thread_id, EmuEnvState &emuenv, const SceUInt32 &port, SceTouchData *pData, SceUInt32 nBufs, bool is_peek) {
     memset(pData, 0, sizeof(SceTouchData) * nBufs);
     // vitasdk says sceTouchGet/Peek should return 1 thru nBufs or < 0 on error
-    if (emuenv.drop_inputs || emuenv.ctrl.overlay_input_intercepted.load(std::memory_order_relaxed))
-        return 1;
+    if (emuenv.drop_inputs)
+    return 1;
 
     const int port_idx = static_cast<int>(port);
 
