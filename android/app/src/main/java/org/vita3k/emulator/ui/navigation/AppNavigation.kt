@@ -153,7 +153,7 @@ fun AppNavigation(
     if (showPerformanceModePopup) {
         AlertDialog(
             onDismissRequest = { applyPerformanceProfile(0) },
-            title = { Text("Perfil de Desempenho - aphorosV", fontWeight = FontWeight.Bold) },
+            title = { Text("Perfil de Desempenho - cetusX", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Escolha o modo ideal para o seu aparelho (focado em FPS real no gameplay):")
