@@ -148,7 +148,7 @@ void touch_vsync_update(EmuEnvState &emuenv) {
 #else
     constexpr bool on_android = false;
 #endif
-                    const bool murfy_active = g_murfy_mode_active.load(std::memory_order_relaxed);
+                        const bool murfy_active = g_murfy_mode_active.load(std::memory_order_relaxed);
     const bool b_held = g_touch_assist_b_held.load(std::memory_order_relaxed);
 
     static bool prev_murfy_active = false;
@@ -156,6 +156,7 @@ void touch_vsync_update(EmuEnvState &emuenv) {
     static float cursor_y = 544.0f;
     static bool prev_b_held = false;
     static uint64_t b_press_start_us = 0;
+    static uint64_t tap_hold_until_us = 0;
     static int tickle_step = 0;
     static int invoke_tap_frames = 0;
     static int lift_frames = 0;
@@ -165,27 +166,34 @@ void touch_vsync_update(EmuEnvState &emuenv) {
         if (!prev_murfy_active) {
             cursor_x = 960.0f;
             cursor_y = 544.0f;
-            invoke_tap_frames = 8;
+            invoke_tap_frames = 4;
             lift_frames = 0;
+            tap_hold_until_us = 0;
             virtual_touch_id = (virtual_touch_id % 120) + 1;
         }
         prev_murfy_active = true;
 
         const float lx = g_touch_assist_lx.load(std::memory_order_relaxed);
         const float ly = g_touch_assist_ly.load(std::memory_order_relaxed);
-        const bool stick_moved = (std::abs(lx) > 0.15f || std::abs(ly) > 0.15f);
+        const bool stick_moved = (std::abs(lx) > 0.12f || std::abs(ly) > 0.12f);
 
         if (stick_moved) {
-            cursor_x = std::clamp(cursor_x + lx * 22.0f, 80.0f, 1840.0f);
-            cursor_y = std::clamp(cursor_y + ly * 18.0f, 60.0f, 1020.0f);
+            const float smooth_lx = std::copysign(std::pow(std::abs(lx), 1.35f), lx);
+            const float smooth_ly = std::copysign(std::pow(std::abs(ly), 1.35f), ly);
+            cursor_x = std::clamp(cursor_x + smooth_lx * 13.5f, 80.0f, 1840.0f);
+            cursor_y = std::clamp(cursor_y + smooth_ly * 11.0f, 60.0f, 1020.0f);
         }
 
-        if (b_held != prev_b_held) {
-            lift_frames = 2;
+        if (b_held && !prev_b_held) {
+            b_press_start_us = timestamp;
+            tap_hold_until_us = timestamp + 65000;
+            tickle_step = 0;
+            lift_frames = 0;
             virtual_touch_id = (virtual_touch_id % 120) + 1;
-            if (b_held) {
-                b_press_start_us = timestamp;
-                tickle_step = 0;
+        } else if (!b_held && prev_b_held) {
+            if (timestamp >= tap_hold_until_us) {
+                lift_frames = 3;
+                virtual_touch_id = (virtual_touch_id % 120) + 1;
             }
         }
         prev_b_held = b_held;
@@ -197,28 +205,34 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             buffers[port].timeStamp = timestamp;
         }
 
-        bool send_touch = true;
+        bool send_touch = false;
         float touch_x = cursor_x;
         float touch_y = cursor_y;
 
         if (invoke_tap_frames > 0) {
+            send_touch = true;
             invoke_tap_frames--;
             if (invoke_tap_frames == 0) {
-                lift_frames = 2;
+                lift_frames = 3;
+                virtual_touch_id = (virtual_touch_id % 120) + 1;
+            }
+        } else if (b_held || timestamp < tap_hold_until_us) {
+            send_touch = true;
+            const bool is_holding = b_held && ((timestamp - b_press_start_us) >= 160000);
+            if (is_holding && !stick_moved) {
+                constexpr float two_pi = 6.28318530718f;
+                const float angle = (static_cast<float>(tickle_step) / 12.0f) * two_pi;
+                touch_x = std::clamp(cursor_x + std::cos(angle) * 16.0f, 80.0f, 1840.0f);
+                touch_y = std::clamp(cursor_y + std::sin(angle) * 16.0f, 60.0f, 1020.0f);
+                tickle_step = (tickle_step + 1) % 12;
+            }
+            if (!b_held && timestamp >= tap_hold_until_us) {
+                lift_frames = 3;
                 virtual_touch_id = (virtual_touch_id % 120) + 1;
             }
         } else if (lift_frames > 0) {
             lift_frames--;
             send_touch = false;
-        } else if (b_held) {
-            const bool is_holding = ((timestamp - b_press_start_us) >= 180000);
-            if (is_holding && !stick_moved) {
-                constexpr float two_pi = 6.28318530718f;
-                const float angle = (static_cast<float>(tickle_step) / 12.0f) * two_pi;
-                touch_x = std::clamp(cursor_x + std::cos(angle) * 14.0f, 80.0f, 1840.0f);
-                touch_y = std::clamp(cursor_y + std::sin(angle) * 14.0f, 60.0f, 1020.0f);
-                tickle_step = (tickle_step + 1) % 12;
-            }
         }
 
         if (send_touch) {
@@ -238,6 +252,8 @@ void touch_vsync_update(EmuEnvState &emuenv) {
     } else {
         prev_murfy_active = false;
         prev_b_held = false;
+        b_press_start_us = 0;
+        tap_hold_until_us = 0;
         tickle_step = 0;
         invoke_tap_frames = 0;
         lift_frames = 0;
