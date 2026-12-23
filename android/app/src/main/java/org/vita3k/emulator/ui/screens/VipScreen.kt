@@ -119,7 +119,7 @@ fun VipScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Text(
-                        text = "aphorosV VIP & Apoio",
+                        text = "cetusX VIP & Apoio",
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.clickable {
                             titleTapCount++
@@ -332,7 +332,7 @@ fun VipScreen(onBack: () -> Unit) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Caixa de Opinião e Ideias VIP", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        if (isVip) "Envie ideias de atualizações e novidades para o aphorosV:"
+                        if (isVip) "Envie ideias de atualizações e novidades para o cetusX:"
                         else "Exclusiva para VIPs: ative seu VIP acima para enviar sugestões.",
                         style = MaterialTheme.typography.bodyMedium
                     )
