@@ -260,7 +260,7 @@ void touch_vsync_update(EmuEnvState &emuenv) {
         invoke_tap_frames = 0;
         lift_frames = 0;
 
-        if (touch.finger_count > 0 || touch.touchpad_finger_count > 0 || on_android) {
+                if (touch.finger_count > 0 || touch.touchpad_finger_count > 0 || on_android) {
             SceTouchData touch_data = touch.is_touchpad ? recover_touchpad_events(emuenv) : recover_touch_events(emuenv);
             touch_data.timeStamp = timestamp;
 
@@ -271,6 +271,10 @@ void touch_vsync_update(EmuEnvState &emuenv) {
                 buffers[port].timeStamp = timestamp;
             }
             buffers[touch.touchscreen_port] = touch_data;
+
+            touch.touch_buffer_idx++;
+            touch.touch_buffer_idx %= MAX_TOUCH_BUFFER_SAVED;
+            touch.sample_count++;
         } else {
             
         const auto &ts = emuenv.touch;
