@@ -1138,51 +1138,45 @@ private fun EmbeddedSettingsTab(
             }
         )
 
-        SettingsCategoryBody(
+                SettingsCategoryBody(
             category = selectedCategory,
             cfg = activeViewModel.config,
             overlayConfig = sessionViewModel.currentOverlayConfig(),
-            moduleList = activeViewModel.moduleList,
-            moduleSearch = activeViewModel.moduleSearch,
-            onModuleSearchChange = activeViewModel::onModuleSearchChange,
+            modulesList = emptyList(),
+            modulesSearch = "",
+            onModulesSearchChange = {},
+            onToggleModule = {},
             supportedMemoryMappingMask = activeViewModel.supportedMemoryMappingMask,
             customDriverLoadStatus = activeViewModel.customDriverLoadStatus,
             availableCameras = activeViewModel.availableCameras,
+            availableAdhocAddresses = emptyList(),
             currentStoragePath = activeViewModel.currentStoragePath,
             defaultStoragePath = activeViewModel.defaultStoragePath,
-            onChangeStorageFolder = {},
-            onResetStorageFolder = {},
+            onChangeStorageFolder = { activeViewModel.changeStorageFolder(activity) },
+            onResetStorageFolder = { activeViewModel.resetStorageFolder() },
             installedCustomDrivers = activeViewModel.installedCustomDrivers,
             customDriverBusy = activeViewModel.customDriverBusy,
-            onInstallCustomDriver = {},
-            onDownloadCustomDriver = {},
-            onPickCameraImage = { isFront ->
-                activity.requestImagePath { path ->
-                    if (path != null) {
-                        activeViewModel.setCameraImage(isFront, path)
-                    }
-                }
-            },
-            onRequestRemoveCustomDriver = { _ -> },
-            isPerApp = activeScope == PauseSettingsScope.CustomConfig,
+            onInstallCustomDriver = { activeViewModel.installCustomDriver(activity) },
+            onDownloadCustomDriver = { activeViewModel.downloadCustomDriver() },
+            onRequestRemoveCustomDriver = { activeViewModel.removeCustomDriver(it) },
+            isPerApp = true,
             showCustomDriverManagement = false,
-            showCustomDriverSection = false,
             allowClearAllCustomConfigs = false,
             allowStorageFolderManagement = false,
-            allowCameraImagePicker = true,
+            allowCameraImagePicker = false,
             onClearAllCustomConfigs = {},
-            onSelectCustomDriver = activeViewModel::selectCustomDriver,
-            onUpdate = activeViewModel::update,
-            onOverlayConfigChange = { updated ->
-                sessionViewModel.updateOverlayConfig(activity, updated)
+            onSelectCustomDriver = { activeViewModel.selectCustomDriver(it) },
+            onUpdate = { block -> activeViewModel.updateConfig(block) },
+            onOverlayConfigChange = { updated -> sessionViewModel.updateOverlayConfig(activity) { updated } },
+            onStartControlsEditor = {
+                onDismiss()
+                sessionViewModel.startControlsEditor()
             },
-            onStartControlsEditor = { sessionViewModel.startControlsEditor(activity) },
             onResetControlsLayout = { sessionViewModel.resetControlsLayout(activity) },
+            controllerConnected = sessionViewModel.controllerConnected,
+            connectedGamepads = sessionViewModel.connectedGamepads,
             onShowHelp = onShowHelp
         )
-
-        SettingsNote(text = stringResource(R.string.emulation_runtime_note))
-    }
 }
 
 @Composable
