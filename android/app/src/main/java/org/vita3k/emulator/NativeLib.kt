@@ -137,7 +137,7 @@ object NativeLib {
         selfPath: String,
         args: Array<String>,
         loadExecReason: Boolean
-    ): Boolean
+        ): Boolean
     /** Returns true when the currently running app session is paused. */
     external fun isAppPaused(): Boolean
     /** Returns the title of the currently running app session, or an empty string when unavailable. */
@@ -148,11 +148,13 @@ object NativeLib {
     external fun submitIme(): Boolean
     /** Dismisses the currently active IME session as if the user pressed Close/Back. */
     external fun dismissIme(): Boolean
+
     /**
      * Returns a flat array [name0, "true"/"false", name1, "true"/"false", ...] listing all LLE
-     * modules available in the installed firmware.  Each pair is (module name, enabled state),
+     * modules available in the installed firmware. Each pair is (module name, enabled state),
      * where "true" means the module is in [currentModules].
      */
     external fun getModulesList(currentModules: Array<String>): Array<String>
 
+    external fun setTargetFps(fps: Int)
 }
