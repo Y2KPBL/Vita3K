@@ -673,10 +673,10 @@ private fun SessionTab(
                     }
                 }
 
-                val isVipUser = remember {
-                    activity.getSharedPreferences("aphoros_vip", android.content.Context.MODE_PRIVATE)
-                        .getBoolean("is_vip", false)
-                }
+                        val vipPrefs = remember {
+            activity.getSharedPreferences("aphorosv_vip", android.content.Context.MODE_PRIVATE)
+        }
+        val isVipUser = vipPrefs.getBoolean("is_vip", false) || vipPrefs.getBoolean("is_dev_mode", false)
                 val applyVipFpsPreset: (Int) -> Unit = { targetFps ->
                     if (!isVipUser) {
                         sessionViewModel.showStatusMessage("Recurso exclusivo VIP! Ative o VIP no menu principal.")
@@ -882,10 +882,11 @@ private fun ControlsTab(
         onResetControlsLayout = { sessionViewModel.resetControlsLayout(activity) }
     )
 
-    val isVipControls = remember {
-        activity.getSharedPreferences("aphoros_vip", android.content.Context.MODE_PRIVATE)
-            .getBoolean("is_vip", false)
-    }
+            val vipPrefsControls = remember {
+            activity.getSharedPreferences("aphorosv_vip", android.content.Context.MODE_PRIVATE)
+        }
+        val isVipControls = vipPrefsControls.getBoolean("is_vip", false) || vipPrefsControls.getBoolean("is_dev_mode", false)
+        
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f),
