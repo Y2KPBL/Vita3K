@@ -733,6 +733,8 @@ private fun SessionTab(
                 Text("90 FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+ }
+        }      
         CustomConfigSection(
             settingsLoaded = settingsLoaded,
             hasCustomConfig = settingsViewModel.hasCustomConfig,
