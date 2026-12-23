@@ -71,7 +71,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.vita3k.emulator.ui.viewmodel.InstallViewModel
 
 private const val INITIAL_SETUP_INFO_HTML =
-    """<div align="center"><b>Controles e Recursos do aphorosV:</b><br><br>• <b>Touch na Tela:</b> L2/R2 TriggerTilt + toque direto livre.<br>• <b>Controle Físico (Gamepad):</b> L2/R2 TriggerTilt + <b>Modo Murfy</b> (Rayman Legends): aperte <b>Y</b> para ativar, mova livremente com <b>L3</b>, toque rápido em <b>B</b> para bater/estourar bolhas e segure <b>B</b> para cócegas, cortar cordas e arrastar.</div>"""
+    """<div align="center"><b>Controles e Recursos do cetusX:</b><br><br>• <b>Touch na Tela:</b> L2/R2 TriggerTilt + toque direto livre.<br>• <b>Controle Físico (Gamepad):</b> L2/R2 TriggerTilt + <b>Modo Murfy</b> (Rayman Legends): aperte <b>Y</b> para ativar, mova livremente com <b>L3</b>, toque rápido em <b>B</b> para bater/estourar bolhas e segure <b>B</b> para cócegas, cortar cordas e arrastar.</div>"""
 
 private val setupPanelColor = Color(0xFF222427)
 private val setupCardColor = Color(0xFF2B2E33)
@@ -250,7 +250,7 @@ private fun WelcomePage() {
             Spacer(modifier = Modifier.height(20.dp))
 
                         Text(
-                text = "Bem-vindo ao aphorosV",
+                text = "Bem-vindo ao cetusX",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = setupTextColor,
@@ -279,7 +279,7 @@ private fun WelcomePage() {
             Spacer(modifier = Modifier.height(18.dp))
 
             Text(
-                            text = "O aphorosV não apoia a pirataria. Você deve fazer o dump dos seus próprios jogos.",
+                            text = "O cetusX não apoia a pirataria. Você deve fazer o dump dos seus próprios jogos.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 fontWeight = FontWeight.Medium,
