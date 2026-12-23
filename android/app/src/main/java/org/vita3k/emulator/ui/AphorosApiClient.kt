@@ -306,10 +306,10 @@ object AphorosApiClient {
         }
     }
 
-    suspend fun sendChatMessage(context: Context, friendId: String, text: String): Boolean = withContext(Dispatchers.IO) {
+        suspend fun sendChatMessage(context: Context, friendId: String, text: String): Boolean = withContext(Dispatchers.IO) {
         try {
-                        val url = URL("$BASE_URL/api/social/chat/send")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
+            val deviceId = getDeviceId(context)
+            val url = URL("$BASE_URL/api/social/chat/send")
                 requestMethod = "POST"
                 connectTimeout = 30000
                 readTimeout = 30000
