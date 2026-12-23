@@ -276,7 +276,7 @@ fun VipScreen(onBack: () -> Unit) {
                                     checkingPix = true
                                     statusText = "Verificando pagamento no Mercado Pago..."
                                     scope.launch {
-                                        val approved = AphorosApiClient.checkVipPayment(paymentId)
+                                        val approved = AphorosApiClient.checkVipPayment(context, pixOrder.paymentId)
                                         checkingPix = false
                                         if (approved) {
                                             isVip = true
