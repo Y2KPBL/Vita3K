@@ -683,21 +683,18 @@ private fun SessionTab(
                     } else {
                         settingsViewModel.config.apply {
                             when (targetFps) {
-                                30 -> {
-                                    fpsHack = false
-                                    vblankRate = 60
-                                    turboMode = false
-                                }
-                                40 -> {
-                                    fpsHack = true
-                                    vblankRate = 40
-                                    turboMode = true
-                                }
-                                60 -> {
-                                    fpsHack = true
-                                    vblankRate = 60
-                                    turboMode = true
-                                }
+                 30 -> {
+                     vblankRate = 85
+                     turboMode = false
+                 }
+                 40 -> {
+                     vblankRate = 110
+                     turboMode = true
+                 }
+                 60 -> {
+                     vblankRate = 125
+                     turboMode = true
+                 }
                             }
                         }
                         settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
@@ -877,7 +874,7 @@ private fun ControlsTab(
     OverlaySettingsRows(
         overlayConfig = sessionViewModel.currentOverlayConfig(),
         onOverlayConfigChange = { updated ->
-            sessionViewModel.updateOverlayConfig(activity, updated)
+            sessionViewModel.updateOverlayConfig(activity) { updated }
         },
         onShowHelp = onShowHelp,
         controllerConnected = uiState.controllerConnected,
@@ -913,7 +910,7 @@ private fun ControlsTab(
                             sessionViewModel.showStatusMessage("Preset exclusivo VIP!")
                         } else {
                             val current = sessionViewModel.currentOverlayConfig()
-                            sessionViewModel.updateOverlayConfig(activity, current.copy(opacity = 0.42f, scale = 1.05f))
+                            sessionViewModel.updateOverlayConfig(activity) { current.copy(opacity = 0.25f) }
                             sessionViewModel.showStatusMessage("Preset VIP: Visão Limpa (42% opacidade)")
                         }
                     },
@@ -927,7 +924,7 @@ private fun ControlsTab(
                             sessionViewModel.showStatusMessage("Preset exclusivo VIP!")
                         } else {
                             val current = sessionViewModel.currentOverlayConfig()
-                            sessionViewModel.updateOverlayConfig(activity, current.copy(opacity = 0.78f, scale = 1.18f))
+                            sessionViewModel.updateOverlayConfig(activity) { current.copy(scale = 1.15f, opacity = 0.85f) }
                             sessionViewModel.showStatusMessage("Preset VIP: Ação / Rayman Pro")
                         }
                     },
