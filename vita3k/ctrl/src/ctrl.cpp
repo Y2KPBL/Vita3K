@@ -401,37 +401,46 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
         }
     }
 
-    if (port == 1) {
+        if (port == 1) {
         static bool prev_y_pressed = false;
         static auto last_toggle_time = std::chrono::steady_clock::now();
-        if (phys_y_pressed && !prev_y_pressed) {
-            const auto now = std::chrono::steady_clock::now();
-            if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_toggle_time).count() > 250) {
-                last_toggle_time = now;
-                const bool next_state = !g_murfy_mode_active.load(std::memory_order_relaxed);
-                g_murfy_mode_active.store(next_state, std::memory_order_relaxed);
-                if (!next_state) {
-                    g_touch_assist_b_held.store(false, std::memory_order_relaxed);
-                    g_touch_assist_lx.store(0.0f, std::memory_order_relaxed);
-                    g_touch_assist_ly.store(0.0f, std::memory_order_relaxed);
-                }
-            }
-        }
-        prev_y_pressed = phys_y_pressed;
 
-        if (g_murfy_mode_active.load(std::memory_order_relaxed)) {
-            buttons &= ~(SCE_CTRL_TRIANGLE | SCE_CTRL_CIRCLE);
-            axes[0] = 0.0f;
-            axes[1] = 0.0f;
-            const float active_lx = (std::abs(phys_lx) > 0.12f) ? phys_lx : 0.0f;
-            const float active_ly = (std::abs(phys_ly) > 0.12f) ? phys_ly : 0.0f;
-            g_touch_assist_b_held.store(phys_b_pressed, std::memory_order_relaxed);
-            g_touch_assist_lx.store(active_lx, std::memory_order_relaxed);
-            g_touch_assist_ly.store(active_ly, std::memory_order_relaxed);
-        } else {
+        if (state.controllers.empty()) {
+            g_murfy_mode_active.store(false, std::memory_order_relaxed);
             g_touch_assist_b_held.store(false, std::memory_order_relaxed);
             g_touch_assist_lx.store(0.0f, std::memory_order_relaxed);
             g_touch_assist_ly.store(0.0f, std::memory_order_relaxed);
+            prev_y_pressed = false;
+        } else {
+            if (phys_y_pressed && !prev_y_pressed) {
+                const auto now = std::chrono::steady_clock::now();
+                if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_toggle_time).count() > 250) {
+                    last_toggle_time = now;
+                    const bool next_state = !g_murfy_mode_active.load(std::memory_order_relaxed);
+                    g_murfy_mode_active.store(next_state, std::memory_order_relaxed);
+                    if (!next_state) {
+                        g_touch_assist_b_held.store(false, std::memory_order_relaxed);
+                        g_touch_assist_lx.store(0.0f, std::memory_order_relaxed);
+                        g_touch_assist_ly.store(0.0f, std::memory_order_relaxed);
+                    }
+                }
+            }
+            prev_y_pressed = phys_y_pressed;
+
+            if (g_murfy_mode_active.load(std::memory_order_relaxed)) {
+                buttons &= ~(SCE_CTRL_TRIANGLE | SCE_CTRL_CIRCLE);
+                axes[0] = 0.0f;
+                axes[1] = 0.0f;
+                const float active_lx = (std::abs(phys_lx) > 0.12f) ? phys_lx : 0.0f;
+                const float active_ly = (std::abs(phys_ly) > 0.12f) ? phys_ly : 0.0f;
+                g_touch_assist_b_held.store(phys_b_pressed, std::memory_order_relaxed);
+                g_touch_assist_lx.store(active_lx, std::memory_order_relaxed);
+                g_touch_assist_ly.store(active_ly, std::memory_order_relaxed);
+            } else {
+                g_touch_assist_b_held.store(false, std::memory_order_relaxed);
+                g_touch_assist_lx.store(0.0f, std::memory_order_relaxed);
+                g_touch_assist_ly.store(0.0f, std::memory_order_relaxed);
+            }
         }
     }
 
