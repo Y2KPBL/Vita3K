@@ -184,4 +184,11 @@ Java_org_vita3k_emulator_NativeLib_dismissIme(JNIEnv *, jclass) {
     return dismissed ? JNI_TRUE : JNI_FALSE;
 }
 
+void cetusx_set_target_fps(int fps);
+
+JNIEXPORT void JNICALL
+Java_org_vita3k_emulator_NativeLib_setTargetFps(JNIEnv *, jclass, jint fps) {
+    cetusx_set_target_fps(static_cast<int>(fps));
+}
+
 } // extern "C"
