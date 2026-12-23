@@ -91,26 +91,26 @@
 
          The requestLegacyExternalStorage parameter only has an effect when running on Android <= 10
     -->
-    <application android:name=".Vita3KApplication"
-                         android:usesCleartextTraffic="true"
-                android:label="@string/app_name"
-        
-        android:icon="@mipmap/ic_launcher"
-        android:allowBackup="true"
-        android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
-        android:hardwareAccelerated="true"
-        android:appCategory="game"
-        android:isGame="true"
-        android:hasFragileUserData="true"
-        android:localeConfig="@xml/locales_config"
-        android:requestLegacyExternalStorage="true"
-        tools:targetApi="q">
+            <application android:name=".Vita3KApplication"
+                 android:usesCleartextTraffic="true"
+                 android:label="cetusX"
+                 android:icon="@mipmap/ic_launcher"
+                 android:allowBackup="true"
+                 android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+                 android:hardwareAccelerated="true"
+                 android:appCategory="game"
+                 android:isGame="true"
+                 android:hasFragileUserData="true"
+                 android:localeConfig="@xml/locales_config"
+                 android:requestLegacyExternalStorage="true"
+                 tools:targetApi="q">
 
         <!-- Main Compose UI activity (launcher) -->
         <activity android:name=".MainActivity"
+            android:label="cetusX"
             android:theme="@style/Theme.Vita3K.Starting"
             android:exported="true"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|layoutDirection|locale|keyboard|keyboardHidden"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation"
             tools:targetApi="r">
 
             <intent-filter>
