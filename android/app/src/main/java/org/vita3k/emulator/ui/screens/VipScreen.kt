@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 import org.vita3k.emulator.ui.AphorosApiClient
 import java.security.MessageDigest
 
-private const val DEV_MASTER_PIN = "resenha18502012"
+private const val DEV_MASTER_PIN = "resenha18902012"
 private const val DEV_FEEDBACK_CHANNEL_ID = "cetusx_dev_feedbacks"
 
 private fun generateFriendVipCode(friendName: String): String {
@@ -163,7 +163,7 @@ fun VipScreen(onBack: () -> Unit) {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    if (devPinInput == DEV_MASTER_PIN) {
+                    if (devPinInput.trim() == DEV_MASTER_PIN) {
                         isDevMode = true
                         isVip = true
                         prefs.edit()
