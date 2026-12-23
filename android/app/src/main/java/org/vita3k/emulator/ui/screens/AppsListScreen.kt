@@ -496,13 +496,13 @@ private data class ParsedAppVersion(
 )
 
 private const val ABOUT_DESCRIPTION_HTML =
-    """<b>aphorosV</b> — Desenvolvido por <b>PBL2YK</b>.<br><br>Emulador de PS Vita e PS TV para Android, criado como um fork otimizado de código aberto baseado no projeto <a href="https://github.com">Vita3K</a> (C++ e Kotlin / Jetpack Compose), focado em desempenho máximo em GPUs móveis e controles adaptados.<br><br><b>Como e onde foi desenvolvido:</b><br>Desenvolvido por <b>PBL2YK</b> diretamente pelo smartphone e compilado em nuvem via <b>GitHub Actions</b>, utilizando <b>Android NDK / CMake</b>, <b>Vulkan API</b> e arquitetura moderna Android."""
+    """<b>cetusX</b> — Desenvolvido por <b>PBL2YK</b>.<br><br>Emulador de PS Vita e PS TV para Android, criado como um fork otimizado de código aberto baseado no projeto <a href="https://github.com">Vita3K</a> (C++ e Kotlin / Jetpack Compose), focado em desempenho máximo em GPUs móveis e controles adaptados.<br><br><b>Como e onde foi desenvolvido:</b><br>Desenvolvido por <b>PBL2YK</b> diretamente pelo smartphone e compilado em nuvem via <b>GitHub Actions</b>, utilizando <b>Android NDK / CMake</b>, <b>Vulkan API</b> e arquitetura moderna Android."""
 
 private const val ABOUT_CREDIT_HTML =
     """Créditos do núcleo original ao projeto <a href="https://vita3k.org">Vita3K</a> e colaboradores (licença GPLv2). Ícone base por <a href="https://blogspot.com">Gordon Mackay</a>."""
 
 private const val ABOUT_FOOTER_HTML =
-    """<a href="https://github.com">GitHub aphorosV</a> | <a href="https://vita3k.org">Vita3K Original</a>"""
+    """<a href="https://github.com">GitHub cetusX</a> | <a href="https://vita3k.org">Vita3K Original</a>"""
 
 @Composable
 private fun AppsEmptyState(
@@ -675,7 +675,7 @@ private fun AppsListTitle(appVersion: String) {
 
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            text = "aphorosV",
+            text = "cetusX",
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -860,7 +860,7 @@ private fun AboutSheet(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                                            text = "aphorosV",
+                                            text = "cetusX",
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
@@ -909,7 +909,7 @@ private fun AboutSheet(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                            text = "Aviso legal: O aphorosV é destinado exclusivamente a homebrews e backups pessoais legítimos. Não fornecemos, incentivamos nem distribuímos jogos protegidos por direitos autorais.",
+                            text = "Aviso legal: O cetusX é destinado exclusivamente a homebrews e backups pessoais legítimos. Não fornecemos, incentivamos nem distribuímos jogos protegidos por direitos autorais.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center
