@@ -346,11 +346,11 @@ fun VipScreen(onBack: () -> Unit) {
                     )
                     Button(
                         onClick = {
-                            if (feedbackText.isBlank()) return@Button
-                            sendingFeedback = true
-                            feedbackText = ""
-                            sendingFeedback = false
-                            Toast.makeText(context, "Ideia registrada no seu perfil VIP!", Toast.LENGTH_LONG).show()
+                                                    if (feedbackText.isBlank()) return@Button
+                        sendingFeedback = true
+                        feedbackText = ""
+                        sendingFeedback = false
+                        Toast.makeText(context, "Ideia registrada no seu perfil VIP!", Toast.LENGTH_LONG).show()
                         },
                         enabled = isVip && feedbackText.isNotBlank() && !sendingFeedback,
                         modifier = Modifier.fillMaxWidth()
