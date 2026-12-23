@@ -673,69 +673,64 @@ private fun SessionTab(
                     }
                 }
 
-                        val vipPrefs = remember {
+                                val vipPrefs = remember {
             activity.getSharedPreferences("aphorosv_vip", android.content.Context.MODE_PRIVATE)
         }
         val isVipUser = vipPrefs.getBoolean("is_vip", false) || vipPrefs.getBoolean("is_dev_mode", false)
-                val applyVipFpsPreset: (Int) -> Unit = { targetFps ->
-                    if (!isVipUser) {
-                        sessionViewModel.showStatusMessage("Recurso exclusivo VIP! Ative o VIP no menu principal.")
-                    } else {
-                        settingsViewModel.config.apply {
-                            when (targetFps) {
-                                30 -> {
-                                    vblankRate = 85
-                                    turboMode = false
-                                }
-                                40 -> {
-                                    vblankRate = 110
-                                    turboMode = true
-                                }
-                                60 -> {
-                                    vblankRate = 125
-                                    turboMode = true
-                                }
-                            }
+        val applyVipFpsPreset: (Int) -> Unit = { targetFps ->
+            if (!isVipUser) {
+                sessionViewModel.showStatusMessage("Recurso exclusivo VIP! Ative o VIP no menu principal.")
+            } else {
+                settingsViewModel.update {
+                    when (targetFps) {
+                        40 -> {
+                            vblankRate = 40
+                            turboMode = false
                         }
-                        settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
-                            sessionViewModel.promoteOverlayToGameOverride(activity)
-                            if (restartRequired.isEmpty()) {
-                                sessionViewModel.showStatusMessage("Preset VIP $targetFps FPS ativado!")
-                            } else {
-                                onNeedsRestart(restartRequired)
-                            }
+                        60 -> {
+                            vblankRate = 60
+                            turboMode = true
+                        }
+                        90 -> {
+                            vblankRate = 90
+                            turboMode = true
                         }
                     }
                 }
+                org.vita3k.emulator.NativeLib.setTargetFps(targetFps)
+                settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
+                    sessionViewModel.promoteOverlayToGameOverride(activity)
+                    sessionViewModel.showStatusMessage("Preset VIP $targetFps FPS ativado!")
+                }
+            }
+        }
 
-                Text(
-                    text = if (isVipUser) "⭐ Presets de FPS VIP (Por Jogo)" else "🔒 Presets de FPS (Exclusivo VIP)",
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (isVipUser) Color(0xFFFFD700) else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { applyVipFpsPreset(30) },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("30 FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    OutlinedButton(
-                        onClick = { applyVipFpsPreset(40) },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("40 FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    OutlinedButton(
-                        onClick = { applyVipFpsPreset(60) },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("60 FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+        Text(
+            text = if (isVipUser) "⭐ Presets de FPS VIP (Por Jogo)" else "🔒 Presets de FPS (Exclusivo VIP)",
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = if (isVipUser) Color(0xFFFFD700) else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = { applyVipFpsPreset(40) },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("40 FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            OutlinedButton(
+                onClick = { applyVipFpsPreset(60) },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("60 FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            OutlinedButton(
+                onClick = { applyVipFpsPreset(90) },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("90 FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         CustomConfigSection(
