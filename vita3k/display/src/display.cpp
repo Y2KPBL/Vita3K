@@ -35,12 +35,22 @@
 
 static constexpr int NATIVE_VBLANK_RATE = 60;
 // never below the native rate, the touch panel and the motion sensor are sampled on vblanks and must keep their 60 Hz
-static constexpr int MIN_VBLANK_RATE = NATIVE_VBLANK_RATE;
+static constexpr int MIN_VBLANK_RATE = 40;
 static constexpr int MAX_VBLANK_RATE = 240;
 // The bit of the first display head in its vblank event
 static constexpr SceUInt32 VBLANK_EVENT_BIT = 0x1;
 
+static std::atomic<int> g_vip_target_fps{ 0 };
+
+extern "C" void cetusx_set_target_fps(int fps) {
+    g_vip_target_fps.store(fps, std::memory_order_relaxed);
+}
+
 static int current_vblank_rate(const DisplayState &display) {
+    const int vip_fps = g_vip_target_fps.load(std::memory_order_relaxed);
+    if (vip_fps > 0) {
+        return std::clamp(vip_fps, MIN_VBLANK_RATE, MAX_VBLANK_RATE);
+    }
     const int rate = display.vblank_rate.load();
     return std::clamp(rate > 0 ? rate : display.host_refresh_rate.load(), MIN_VBLANK_RATE, MAX_VBLANK_RATE);
 }
