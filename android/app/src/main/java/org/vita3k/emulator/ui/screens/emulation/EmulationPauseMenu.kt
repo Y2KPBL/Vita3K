@@ -617,41 +617,60 @@ private fun SessionTab(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val applyInGameProfile: (Int, String) -> Unit = { mode, label ->
-                        settingsViewModel.config.apply {
-                            when (mode) {
-                                0 -> {
-                                    resolutionMultiplier = 0.50f
-                                    highAccuracy = false
-                                    disableSurfaceSync = true
-                                    anisotropicFiltering = 1
-                                    vSync = false
-                                }
-                                1 -> {
-                                    resolutionMultiplier = 0.75f
-                                    highAccuracy = false
-                                    disableSurfaceSync = true
-                                    anisotropicFiltering = 2
-                                    vSync = true
-                                }
-                                2 -> {
-                                    resolutionMultiplier = 1.0f
-                                    highAccuracy = true
-                                    disableSurfaceSync = false
-                                    anisotropicFiltering = 4
-                                    vSync = true
-                                }
-                            }
-                        }
-                        settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
-                            sessionViewModel.promoteOverlayToGameOverride(activity)
-                            if (restartRequired.isEmpty()) {
-                                sessionViewModel.showStatusMessage("Modo $label ativado!")
-                            } else {
-                                onNeedsRestart(restartRequired)
-                            }
-                        }
-                    }
+                        val applyInGameProfile: (Int, String) -> Unit = { mode, label ->
+        settingsViewModel.update {
+            when (mode) {
+                0 -> {
+                    resolutionMultiplier = 0.50f
+                    highAccuracy = false
+                    disableSurfaceSync = true
+                    anisotropicFiltering = 1
+                    screenFilter = "Nearest"
+                    vSync = false
+                    vblankRate = 60
+                    turboMode = true
+                    cpuOpt = true
+                    shaderCache = true
+                    textureCache = true
+                    validationLayer = false
+                    ngsEnable = false
+                }
+                1 -> {
+                    resolutionMultiplier = 0.75f
+                    highAccuracy = false
+                    disableSurfaceSync = true
+                    anisotropicFiltering = 2
+                    screenFilter = "Bilinear"
+                    vSync = false
+                    vblankRate = 60
+                    turboMode = true
+                    cpuOpt = true
+                    shaderCache = true
+                    textureCache = true
+                    validationLayer = false
+                }
+                2 -> {
+                    resolutionMultiplier = 1.0f
+                    highAccuracy = true
+                    disableSurfaceSync = false
+                    anisotropicFiltering = 4
+                    screenFilter = "Bilinear"
+                    vSync = true
+                    vblankRate = 60
+                    turboMode = false
+                    validationLayer = false
+                }
+            }
+        }
+        settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
+            sessionViewModel.promoteOverlayToGameOverride(activity)
+            if (restartRequired.isEmpty()) {
+                sessionViewModel.showStatusMessage("Modo $label ativado!")
+            } else {
+                onNeedsRestart(restartRequired)
+            }
+        }
+    }
 
                     FilledTonalButton(
                         onClick = { applyInGameProfile(0, "Leve") },
