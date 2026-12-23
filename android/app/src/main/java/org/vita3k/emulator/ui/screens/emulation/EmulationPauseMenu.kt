@@ -1167,22 +1167,16 @@ private fun EmbeddedSettingsTab(
             onPickCameraImage = {},
             onClearAllCustomConfigs = {},
             onSelectCustomDriver = { activeViewModel.selectCustomDriver(it) },
-            onUpdate = { block ->
-                if (activeScope == PauseSettingsScope.Global) {
-                    globalSettingsViewModel.updateConfig(block)
-                } else {
-                    settingsViewModel.updateCustomConfig(block)
-                }
-            },
-            onOverlayConfigChange = { updated -> sessionViewModel.updateOverlayConfig(activity, updated) },
+                        onUpdate = { block -> activeViewModel.update(block) },
+            onOverlayConfigChange = { updated -> sessionViewModel.updateOverlayConfig(activity) { updated } },
             onStartControlsEditor = {
-                onClose()
+                sessionViewModel.closeMenu(activity)
                 sessionViewModel.startControlsEditor(activity)
             },
             onResetControlsLayout = { sessionViewModel.resetControlsLayout(activity) },
-            controllerConnected = sessionViewModel.isControllerConnected(activity),
+            controllerConnected = sessionViewModel.uiState.controllerConnected,
             onShowHelp = onShowHelp
-        )
+                            }
 
     }
 }
