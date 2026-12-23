@@ -91,6 +91,7 @@ import org.vita3k.emulator.ui.theme.ApplyDialogDim
 import org.vita3k.emulator.ui.theme.Vita3KTheme
 import org.vita3k.emulator.ui.viewmodel.EmulationSessionViewModel
 import org.vita3k.emulator.ui.viewmodel.SettingsViewModel
+
 private enum class PauseSettingsScope {
     Global,
     CustomConfig
@@ -118,7 +119,6 @@ object EmulationPauseMenuHost {
         }
     }
 }
-
 private enum class PauseMenuTab(val labelRes: Int, val icon: ImageVector) {
     Session(R.string.emulation_tab_session, Icons.Default.Pause),
     Controls(R.string.emulation_tab_controls, Icons.Default.TouchApp),
@@ -173,6 +173,7 @@ private fun EmulationPauseMenu(
     LaunchedEffect(uiState.isEditingControls) {
         controlsVisibilityState.targetState = uiState.isEditingControls
     }
+
     val hostVisible = menuVisibilityState.currentState ||
         menuVisibilityState.targetState ||
         controlsVisibilityState.currentState ||
@@ -253,7 +254,6 @@ private fun EmulationPauseMenu(
                 )
             }
         }
-
         if (uiState.showExitConfirmation) {
             AlertDialog(
                 onDismissRequest = { sessionViewModel.dismissExitConfirmation() },
@@ -482,7 +482,7 @@ private fun PauseHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
@@ -522,7 +522,7 @@ private fun PauseTabRow(
     ) {
         PauseMenuTab.entries.forEach { tab ->
             FilterChip(
-                selected = tab == selected,
+                selected = selected == tab,
                 onClick = { onSelected(tab) },
                 colors = settingsFilterChipColors(),
                 leadingIcon = {
@@ -582,7 +582,7 @@ private fun SessionTab(
                     imageVector = if (uiState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
                     contentDescription = null
                 )
-                Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                Spacer(Modifier.padding(horizontal = 4.dp))
                 Text(stringResource(if (uiState.isPaused) R.string.emulation_resume else R.string.emulation_pause))
             }
             FilledTonalButton(
@@ -590,7 +590,7 @@ private fun SessionTab(
                 modifier = Modifier.weight(1f)
             ) {
                 Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null)
-                Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                Spacer(Modifier.padding(horizontal = 4.dp))
                 Text(
                     text = stringResource(R.string.emulation_exit),
                     color = MaterialTheme.colorScheme.error
@@ -674,7 +674,7 @@ private fun SessionTab(
                 }
 
                 val isVipUser = remember {
-                    activity.getSharedPreferences("aphorosv_vip", android.content.Context.MODE_PRIVATE)
+                    activity.getSharedPreferences("aphoros_vip", android.content.Context.MODE_PRIVATE)
                         .getBoolean("is_vip", false)
                 }
                 val applyVipFpsPreset: (Int) -> Unit = { targetFps ->
@@ -683,18 +683,18 @@ private fun SessionTab(
                     } else {
                         settingsViewModel.config.apply {
                             when (targetFps) {
-                 30 -> {
-                     vblankRate = 85
-                     turboMode = false
-                 }
-                 40 -> {
-                     vblankRate = 110
-                     turboMode = true
-                 }
-                 60 -> {
-                     vblankRate = 125
-                     turboMode = true
-                 }
+                                30 -> {
+                                    vblankRate = 85
+                                    turboMode = false
+                                }
+                                40 -> {
+                                    vblankRate = 110
+                                    turboMode = true
+                                }
+                                60 -> {
+                                    vblankRate = 125
+                                    turboMode = true
+                                }
                             }
                         }
                         settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
@@ -738,7 +738,6 @@ private fun SessionTab(
                 }
             }
         }
-
         CustomConfigSection(
             settingsLoaded = settingsLoaded,
             hasCustomConfig = settingsViewModel.hasCustomConfig,
@@ -771,6 +770,7 @@ private fun SessionTab(
         }
     }
 }
+
 @Composable
 private fun CustomConfigSection(
     settingsLoaded: Boolean,
@@ -819,7 +819,7 @@ private fun CustomConfigSection(
                         .height(44.dp)
                 ) {
                     Icon(Icons.Default.Save, contentDescription = null)
-                    Spacer(modifier = Modifier.padding(horizontal = 3.dp))
+                    Spacer(Modifier.padding(horizontal = 3.dp))
                     Text(
                         text = stringResource(
                             if (hasCustomConfig) {
@@ -840,7 +840,7 @@ private fun CustomConfigSection(
                         .height(44.dp)
                 ) {
                     Icon(Icons.Default.Restore, contentDescription = null)
-                    Spacer(modifier = Modifier.padding(horizontal = 3.dp))
+                    Spacer(Modifier.padding(horizontal = 3.dp))
                     Text(
                         text = stringResource(R.string.emulation_reset_config_short),
                         maxLines = 1,
@@ -856,7 +856,7 @@ private fun CustomConfigSection(
                 enabled = settingsLoaded
             ) {
                 Icon(Icons.Default.Settings, contentDescription = null)
-                Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                Spacer(Modifier.padding(horizontal = 4.dp))
                 Text(stringResource(R.string.emulation_open_settings_short))
             }
         }
@@ -883,7 +883,7 @@ private fun ControlsTab(
     )
 
     val isVipControls = remember {
-        activity.getSharedPreferences("aphorosv_vip", android.content.Context.MODE_PRIVATE)
+        activity.getSharedPreferences("aphoros_vip", android.content.Context.MODE_PRIVATE)
             .getBoolean("is_vip", false)
     }
     Surface(
@@ -924,7 +924,7 @@ private fun ControlsTab(
                             sessionViewModel.showStatusMessage("Preset exclusivo VIP!")
                         } else {
                             val current = sessionViewModel.currentOverlayConfig()
-                            sessionViewModel.updateOverlayConfig(activity) { current.copy(overlayOpacity = 85, overlayScale = 118) }
+                            sessionViewModel.updateOverlayConfig(activity) { current.copy(overlayOpacity = 85, overlayScale = 112) }
                             sessionViewModel.showStatusMessage("Preset VIP: Ação / Rayman Pro")
                         }
                     },
@@ -936,7 +936,6 @@ private fun ControlsTab(
         }
     }
 }
-
 @Composable
 private fun ControllerTab(
     activity: Emulator,
@@ -964,7 +963,7 @@ private fun ControllerTab(
             }
             FilledTonalButton(
                 onClick = {
-                    globalSettingsViewModel.save { _ ->
+                    globalSettingsViewModel.save {
                         globalSettingsViewModel.load(titleId = null, force = true)
                         sessionViewModel.showStatusMessage(activity.getString(R.string.emulation_settings_saved))
                     }
@@ -973,7 +972,7 @@ private fun ControllerTab(
                 modifier = Modifier.weight(1f)
             ) {
                 Icon(Icons.Default.Save, contentDescription = null)
-                Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                Spacer(Modifier.padding(horizontal = 4.dp))
                 Text(stringResource(R.string.settings_save_cd))
             }
         }
@@ -986,6 +985,7 @@ private fun ControllerTab(
         )
     }
 }
+
 @Composable
 private fun EmbeddedSettingsTab(
     activity: Emulator,
@@ -1104,11 +1104,10 @@ private fun EmbeddedSettingsTab(
                 modifier = Modifier.weight(1f)
             ) {
                 Icon(Icons.Default.Save, contentDescription = null)
-                Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                Spacer(Modifier.padding(horizontal = 4.dp))
                 Text(stringResource(R.string.settings_save_cd))
             }
         }
-
         if (activeScope == PauseSettingsScope.CustomConfig) {
             SettingsNote(
                 text = stringResource(
@@ -1138,7 +1137,7 @@ private fun EmbeddedSettingsTab(
             }
         )
 
-                        SettingsCategoryBody(
+        SettingsCategoryBody(
             category = selectedCategory,
             cfg = activeViewModel.config,
             overlayConfig = sessionViewModel.currentOverlayConfig(),
@@ -1167,8 +1166,10 @@ private fun EmbeddedSettingsTab(
             onPickCameraImage = {},
             onClearAllCustomConfigs = {},
             onSelectCustomDriver = { activeViewModel.selectCustomDriver(it) },
-                        onUpdate = { block -> activeViewModel.update(block) },
-            onOverlayConfigChange = { updated -> sessionViewModel.updateOverlayConfig(activity) { updated } },
+            onUpdate = { block -> activeViewModel.update(block) },
+            onOverlayConfigChange = { updated ->
+                sessionViewModel.updateOverlayConfig(activity) { updated }
+            },
             onStartControlsEditor = {
                 sessionViewModel.closeMenu(activity)
                 sessionViewModel.startControlsEditor(activity)
@@ -1176,8 +1177,7 @@ private fun EmbeddedSettingsTab(
             onResetControlsLayout = { sessionViewModel.resetControlsLayout(activity) },
             controllerConnected = sessionViewModel.uiState.controllerConnected,
             onShowHelp = onShowHelp
-                            }
-
+        )
     }
 }
 
@@ -1197,7 +1197,7 @@ private fun ControlsEditorBar(
         OverlayEditorPalette(
             onDone = onDone,
             onReset = onReset,
-            modifier = Modifier
+            modifier = modifier
         )
     }
 }
