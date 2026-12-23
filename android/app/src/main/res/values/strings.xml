@@ -1,6 +1,6 @@
 <resources>
     <!-- App name -->
-    <string name="app_name">aphorosV</string>
+    <string name="app_name">cetusX</string>
 
     <!-- Common actions -->
     <string name="action_ok">OK</string>
@@ -38,7 +38,7 @@
     <string name="app_action_reset_last_played">Reset Last Played</string>
 
     <!-- Apps list screen -->
-    <string name="apps_list_app_title">aphorosV</string>
+    <string name="apps_list_app_title">cetusX</string>
     <plurals name="apps_list_n_selected">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
@@ -160,7 +160,7 @@
     <!-- About sheet -->
     <string name="about_build">Build: %1$s</string>
     <string name="about_revision">Revision: %1$s</string>
-    <string name="about_legal_notice">aphorosV does not condone piracy. You must dump your own games.</string>
+    <string name="about_legal_notice">cetusX does not condone piracy. You must dump your own games.</string>
 
     <!-- Updates -->
     <string name="updates_check_title">Check for Updates</string>
@@ -170,15 +170,15 @@
     <string name="updates_official_available_title">Official Build Available</string>
     <string name="updates_latest_build">Latest build</string>
     <string name="updates_open_download_page">Open Download Page</string>
-    <string name="updates_summary_available">A newer aphorosV build is available.\n\nCurrent version: %1$s\nLatest version: %2$s</string>
+    <string name="updates_summary_available">A newer cetusX build is available.\n\nCurrent version: %1$s\nLatest version: %2$s</string>
     <string name="updates_summary_available_with_date">A newer Vita3K build is available.\n\nCurrent version: %1$s\nLatest version: %2$s\nPublished: %3$s</string>
     <string name="updates_summary_custom_build">You are currently running a non-official or PR build.\n\nIf you update, you will switch to the latest official build and will no longer be on this custom or PR build.\n\nLatest official build: %1$s</string>
     <string name="updates_summary_custom_build_with_date">You are currently running a non-official or PR build.\n\nIf you update, you will switch to the latest official build and will no longer be on this custom or PR build.\n\nLatest official build: %1$s\nPublished: %2$s</string>
 
     <!-- Initial setup -->
-    <string name="initial_setup_welcome_title">Welcome to aphorosV</string>
-        <string name="initial_setup_welcome_body">O aphorosV é um emulador otimizado de PS Vita para Android com foco em alto desempenho e baixo aquecimento.\n\n• Controles Touch na Tela: L2/R2 TriggerTilt integrado + toque direto livre na tela.\n• Controle Físico (Gamepad): L2/R2 TriggerTilt + Modo Murfy exclusivo (para Rayman Legends): aperte Y para ativar/desativar, mova o Murfy livremente com L3, toque rápido em B para bater/estourar bolhas e segure B para cócegas, cortar cordas e arrastar.</string>
-    <string name="initial_setup_piracy_notice">Aviso Legal (GPLv2): O aphorosV é um projeto independente de código aberto e não apoia pirataria. Utilize apenas backups legais dos seus próprios jogos. PlayStation e PS Vita são marcas registradas da Sony Interactive Entertainment.</string>
+    <string name="initial_setup_welcome_title">Welcome to cetusX</string>
+        <string name="initial_setup_welcome_body">O cetusX é um emulador otimizado de PS Vita para Android com foco em alto desempenho e baixo aquecimento.\n\n• Controles Touch na Tela: L2/R2 TriggerTilt integrado + toque direto livre na tela.\n• Controle Físico (Gamepad): L2/R2 TriggerTilt + Modo Murfy exclusivo (para Rayman Legends): aperte Y para ativar/desativar, mova o Murfy livremente com L3, toque rápido em B para bater/estourar bolhas e segure B para cócegas, cortar cordas e arrastar.</string>
+    <string name="initial_setup_piracy_notice">Aviso Legal (GPLv2): O cetusX é um projeto independente de código aberto e não apoia pirataria. Utilize apenas backups legais dos seus próprios jogos. PlayStation e PS Vita são marcas registradas da Sony Interactive Entertainment.</string>
     <string name="initial_setup_firmware_title">Instalar Firmware e Fontes</string>
     <string name="initial_setup_firmware_body">Para começar, baixe e instale os dois pacotes obrigatórios do sistema PS Vita abaixo com apenas um toque:</string>
     <string name="initial_setup_preinstall_title">Pre-Install Package</string>
