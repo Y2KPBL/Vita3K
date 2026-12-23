@@ -1162,8 +1162,9 @@ private fun EmbeddedSettingsTab(
             isPerApp = true,
             showCustomDriverManagement = false,
             allowClearAllCustomConfigs = false,
-            allowStorageFolderManagement = false,
+                        allowStorageFolderManagement = false,
             allowCameraImagePicker = false,
+            onPickCameraImage = {},
             onClearAllCustomConfigs = {},
             onSelectCustomDriver = { activeViewModel.selectCustomDriver(it) },
             onUpdate = { block -> activeViewModel.updateConfig(block) },
@@ -1174,9 +1175,9 @@ private fun EmbeddedSettingsTab(
             },
             onResetControlsLayout = { sessionViewModel.resetControlsLayout(activity) },
             controllerConnected = sessionViewModel.controllerConnected,
-            connectedGamepads = sessionViewModel.connectedGamepads,
             onShowHelp = onShowHelp
         )
+    }
 }
 
 @Composable
