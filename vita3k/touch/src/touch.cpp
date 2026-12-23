@@ -184,18 +184,17 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             cursor_y = std::clamp(cursor_y + smooth_ly * 11.0f, 60.0f, 1020.0f);
         }
 
-        if (b_held && !prev_b_held) {
+                if (b_held && !prev_b_held) {
             b_press_start_us = timestamp;
-            tap_hold_until_us = timestamp + 65000;
+            tap_hold_until_us = timestamp + 160000;
             tickle_step = 0;
             lift_frames = 0;
             virtual_touch_id = (virtual_touch_id % 120) + 1;
         } else if (!b_held && prev_b_held) {
-            if (timestamp >= tap_hold_until_us) {
-                lift_frames = 3;
-                virtual_touch_id = (virtual_touch_id % 120) + 1;
-            }
+            lift_frames = 3;
+            virtual_touch_id = (virtual_touch_id % 120) + 1;
         }
+
         prev_b_held = b_held;
 
         SceTouchData *buffers = touch.touch_buffers[(touch.touch_buffer_idx + 1) % MAX_TOUCH_BUFFER_SAVED];
@@ -205,7 +204,7 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             buffers[port].timeStamp = timestamp;
         }
 
-                bool send_touch = false;
+        bool send_touch = false;
         float touch_x = cursor_x;
         float touch_y = cursor_y;
 
@@ -216,23 +215,22 @@ void touch_vsync_update(EmuEnvState &emuenv) {
                 lift_frames = 3;
                 virtual_touch_id = (virtual_touch_id % 120) + 1;
             }
-        } else if (stick_moved || b_held || timestamp < tap_hold_until_us) {
+        } else if (b_held || timestamp < tap_hold_until_us) {
             send_touch = true;
             const bool is_holding = b_held && ((timestamp - b_press_start_us) >= 160000);
             if (is_holding && !stick_moved) {
                 constexpr float two_pi = 6.28318530718f;
                 const float angle = (static_cast<float>(tickle_step) / 12.0f) * two_pi;
-                touch_x = std::clamp(cursor_x + std::cos(angle) * 16.0f, 80.0f, 1840.0f);
-                touch_y = std::clamp(cursor_y + std::sin(angle) * 16.0f, 60.0f, 1020.0f);
+                touch_x = std::clamp(cursor_x + std::cos(angle) * 28.0f, 80.0f, 1840.0f);
+                touch_y = std::clamp(cursor_y + std::sin(angle) * 28.0f, 60.0f, 1020.0f);
                 tickle_step = (tickle_step + 1) % 12;
             }
-            if (b_held && !stick_moved && timestamp >= tap_hold_until_us) {
-                lift_frames = 3;
-                virtual_touch_id = (virtual_touch_id % 120) + 1;
-            }
+        } else if (stick_moved) {
+            send_touch = true;
         } else if (lift_frames > 0) {
             lift_frames--;
             send_touch = false;
+            virtual_touch_id = (virtual_touch_id % 120) + 1;
         }
 
         if (send_touch) {
