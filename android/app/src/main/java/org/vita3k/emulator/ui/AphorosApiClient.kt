@@ -329,7 +329,14 @@ object AphorosApiClient {
         }
     }
 
-    suspend fun sendVipFeedback(context: Context, message: String): Boolean = withContext(Dispatchers.IO) {
+        data class VipFeedbackItem(
+        val id: String,
+        val nickname: String,
+        val message: String,
+        val timestamp: String
+    )
+
+    suspend fun sendVipFeedback(context: Context, nickname: String, message: String): Boolean = withContext(Dispatchers.IO) {
         try {
             val deviceId = getDeviceId(context)
             val url = URL("$BASE_URL/api/vip/feedback")
@@ -343,9 +350,51 @@ object AphorosApiClient {
             }
             val payload = JSONObject().apply {
                 put("deviceId", deviceId)
+                put("nickname", nickname)
                 put("message", message)
             }
             OutputStreamWriter(conn.outputStream).use { it.write(payload.toString()) }
+            conn.responseCode in 200..299
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    suspend fun getVipFeedbacks(): List<VipFeedbackItem> = withContext(Dispatchers.IO) {
+        try {
+            val url = URL("$BASE_URL/api/vip/feedbacks")
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 30000
+                readTimeout = 30000
+                setRequestProperty("x-api-key", API_SECRET)
+            }
+            if (conn.responseCode !in 200..299) return@withContext emptyList()
+            val body = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
+            val arr = JSONObject(body).optJSONArray("feedbacks") ?: JSONArray()
+            List(arr.length()) { i ->
+                val obj = arr.getJSONObject(i)
+                VipFeedbackItem(
+                    id = obj.optString("id", ""),
+                    nickname = obj.optString("nickname", "@JogadorVIP"),
+                    message = obj.optString("message", ""),
+                    timestamp = obj.optString("timestamp", "")
+                )
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    suspend fun deleteVipFeedback(id: String): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val url = URL("$BASE_URL/api/vip/feedbacks/$id")
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "DELETE"
+                connectTimeout = 30000
+                readTimeout = 30000
+                setRequestProperty("x-api-key", API_SECRET)
+            }
             conn.responseCode in 200..299
         } catch (e: Exception) {
             false
