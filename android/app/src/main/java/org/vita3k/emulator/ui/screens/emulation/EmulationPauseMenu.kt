@@ -1138,7 +1138,7 @@ private fun EmbeddedSettingsTab(
             }
         )
 
-                SettingsCategoryBody(
+                        SettingsCategoryBody(
             category = selectedCategory,
             cfg = activeViewModel.config,
             overlayConfig = sessionViewModel.currentOverlayConfig(),
@@ -1152,31 +1152,38 @@ private fun EmbeddedSettingsTab(
             availableAdhocAddresses = emptyList(),
             currentStoragePath = activeViewModel.currentStoragePath,
             defaultStoragePath = activeViewModel.defaultStoragePath,
-            onChangeStorageFolder = { activeViewModel.changeStorageFolder(activity) },
-            onResetStorageFolder = { activeViewModel.resetStorageFolder() },
+            onChangeStorageFolder = {},
+            onResetStorageFolder = {},
             installedCustomDrivers = activeViewModel.installedCustomDrivers,
             customDriverBusy = activeViewModel.customDriverBusy,
-            onInstallCustomDriver = { activeViewModel.installCustomDriver(activity) },
-            onDownloadCustomDriver = { activeViewModel.downloadCustomDriver() },
+            onInstallCustomDriver = {},
+            onDownloadCustomDriver = {},
             onRequestRemoveCustomDriver = { activeViewModel.removeCustomDriver(it) },
-            isPerApp = true,
+            isPerApp = activeScope == PauseSettingsScope.CustomConfig,
             showCustomDriverManagement = false,
             allowClearAllCustomConfigs = false,
-                        allowStorageFolderManagement = false,
+            allowStorageFolderManagement = false,
             allowCameraImagePicker = false,
             onPickCameraImage = {},
             onClearAllCustomConfigs = {},
             onSelectCustomDriver = { activeViewModel.selectCustomDriver(it) },
-            onUpdate = { block -> activeViewModel.updateConfig(block) },
-            onOverlayConfigChange = { updated -> sessionViewModel.updateOverlayConfig(activity) { updated } },
+            onUpdate = { block ->
+                if (activeScope == PauseSettingsScope.Global) {
+                    globalSettingsViewModel.updateConfig(block)
+                } else {
+                    settingsViewModel.updateCustomConfig(block)
+                }
+            },
+            onOverlayConfigChange = { updated -> sessionViewModel.updateOverlayConfig(activity, updated) },
             onStartControlsEditor = {
-                onDismiss()
-                sessionViewModel.startControlsEditor()
+                onClose()
+                sessionViewModel.startControlsEditor(activity)
             },
             onResetControlsLayout = { sessionViewModel.resetControlsLayout(activity) },
-            controllerConnected = sessionViewModel.controllerConnected,
+            controllerConnected = sessionViewModel.isControllerConnected(activity),
             onShowHelp = onShowHelp
         )
+
     }
 }
 
