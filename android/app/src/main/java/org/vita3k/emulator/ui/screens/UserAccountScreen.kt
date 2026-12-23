@@ -156,7 +156,7 @@ fun UserAccountScreen(
                     )
 
                     Text(
-                        text = "Seu nickname é exclusivo no aphorosV (ex: Y2KPBL). Ninguém mais poderá registrar o mesmo @.",
+                        text = "Seu nickname é exclusivo no cetusX (ex: Y2KPBL). Ninguém mais poderá registrar o mesmo @.",
                         style = MaterialTheme.typography.bodyMedium
                     )
 
@@ -181,7 +181,7 @@ fun UserAccountScreen(
                                 return@Button
                             }
                             isChecking = true
-                            statusMessage = "Conectando ao servidor aphorosV..."
+                            statusMessage = "Conectando ao servidor cetusX..."
                             isError = false
                             scope.launch {
                                 val res = AphorosApiClient.registerNickname(context, candidate)
