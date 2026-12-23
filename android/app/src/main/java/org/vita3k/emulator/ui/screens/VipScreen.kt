@@ -1,9 +1,79 @@
+data class VipFeedbackItem(
+    val id: String,
+    val nickname: String,
+    val message: String,
+    val timestamp: String
+)
+
+suspend fun sendVipFeedback(context: Context, nickname: String, message: String): Boolean =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            val deviceId = getDeviceId(context)
+            val body = org.json.JSONObject().apply {
+                put("deviceId", deviceId)
+                put("nickname", nickname)
+                put("message", message)
+            }
+            val res = postJson("/api/vip/feedback", body)
+            res.optBoolean("success", false)
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+suspend fun getVipFeedbacks(): List<VipFeedbackItem> =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            val res = getJson("/api/vip/feedbacks")
+            val arr = res.optJSONArray("feedbacks") ?: org.json.JSONArray()
+            val list = mutableListOf<VipFeedbackItem>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                list.add(
+                    VipFeedbackItem(
+                        id = obj.optString("id"),
+                        nickname = obj.optString("nickname", "@JogadorVIP"),
+                        message = obj.optString("message"),
+                        timestamp = obj.optString("timestamp")
+                    )
+                )
+            }
+            list
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+suspend fun deleteVipFeedback(id: String): Boolean =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            val url = java.net.URL("$BASE_URL/api/vip/feedbacks/$id")
+            val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "DELETE"
+                setRequestProperty("Content-Type", "application/json")
+                if (API_SECRET.isNotEmpty()) setRequestProperty("x-api-key", API_SECRET)
+                connectTimeout = 8000
+                readTimeout = 8000
+            }
+            conn.responseCode in 200..299
+        } catch (e: Exception) {
+            false
+        }
+    }
 package org.vita3k.emulator.ui.screens
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.widget.Toast
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,11 +89,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.vita3k.emulator.ui.AphorosApiClient
 import java.security.MessageDigest
 
-private const val DEV_MASTER_PIN = "resenha18902012"
+private const val DEV_MASTER_PIN = "resenha18502012"
+private const val DEV_FEEDBACK_CHANNEL_ID = "cetusx_dev_feedbacks"
 
 private fun generateFriendVipCode(friendName: String): String {
     val clean = friendName.trim().lowercase().replace(Regex("[^a-z0-9]"), "")
@@ -31,6 +103,41 @@ private fun generateFriendVipCode(friendName: String): String {
         .digest("aphorosV_VIP_$clean".toByteArray())
     val hex = digest.take(4).joinToString("") { "%02X".format(it) }
     return "VIP-${clean.uppercase().take(6)}-$hex"
+}
+
+private fun showDevFeedbackNotification(context: Context, senderNick: String, message: String) {
+    try {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                DEV_FEEDBACK_CHANNEL_ID,
+                "Feedbacks VIP (Desenvolvedor)",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Notificações de novas sugestões enviadas pelos usuários VIP"
+            }
+            manager.createNotificationChannel(channel)
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+
+        val notification = NotificationCompat.Builder(context, DEV_FEEDBACK_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_email)
+            .setContentTitle("Novo Feedback VIP de $senderNick")
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .build()
+
+        NotificationManagerCompat.from(context)
+            .notify((System.currentTimeMillis() % 100000).toInt(), notification)
+    } catch (_: Exception) {
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,6 +166,9 @@ fun VipScreen(onBack: () -> Unit) {
     var feedbackText by remember { mutableStateOf("") }
     var sendingFeedback by remember { mutableStateOf(false) }
 
+    var devFeedbacks by remember { mutableStateOf<List<AphorosApiClient.VipFeedbackItem>>(emptyList()) }
+    var loadingFeedbacks by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         val remote = AphorosApiClient.fetchUser(context)
         if (remote.error == null) {
@@ -73,6 +183,28 @@ fun VipScreen(onBack: () -> Unit) {
             }
         }
     }
+
+    LaunchedEffect(isDevMode) {
+        if (isDevMode) {
+            while (isDevMode) {
+                loadingFeedbacks = true
+                val list = AphorosApiClient.getVipFeedbacks()
+                loadingFeedbacks = false
+
+                val lastNotifiedId = prefs.getString("last_notified_feedback_id", "") ?: ""
+                val newest = list.firstOrNull()
+                if (newest != null && newest.id != lastNotifiedId) {
+                    if (lastNotifiedId.isNotEmpty()) {
+                        showDevFeedbackNotification(context, newest.nickname, newest.message)
+                    }
+                    prefs.edit().putString("last_notified_feedback_id", newest.id).apply()
+                }
+                devFeedbacks = list
+                delay(15000)
+            }
+        }
+    }
+
     fun copyToClipboard(label: String, text: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
@@ -119,7 +251,7 @@ fun VipScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Text(
-                        text = "cetusX VIP & Apoio",
+                        text = "CetusX VIP & Apoio",
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.clickable {
                             titleTapCount++
@@ -146,6 +278,7 @@ fun VipScreen(onBack: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+
             if (isDevMode) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -156,7 +289,11 @@ fun VipScreen(onBack: () -> Unit) {
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("Modo Desenvolvedor (VIP Ativo)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "Modo Desenvolvedor (VIP Ativo)",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
                         OutlinedTextField(
                             value = friendNameInput,
                             onValueChange = { friendNameInput = it },
@@ -180,9 +317,96 @@ fun VipScreen(onBack: () -> Unit) {
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text("Copiar: $generatedFriendCode") }
                         }
+
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Caixa de Feedbacks VIP (${devFeedbacks.size})",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            IconButton(
+                                onClick = {
+                                    scope.launch {
+                                        loadingFeedbacks = true
+                                        devFeedbacks = AphorosApiClient.getVipFeedbacks()
+                                        loadingFeedbacks = false
+                                    }
+                                }
+                            ) {
+                                Icon(Icons.Default.Refresh, contentDescription = "Atualizar feedbacks")
+                            }
+                        }
+
+                        if (loadingFeedbacks && devFeedbacks.isEmpty()) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        } else if (devFeedbacks.isEmpty()) {
+                            Text(
+                                text = "Nenhum feedback enviado pelos VIPs ainda.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        } else {
+                            devFeedbacks.forEach { item ->
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = item.nickname,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            IconButton(
+                                                onClick = {
+                                                    scope.launch {
+                                                        if (AphorosApiClient.deleteVipFeedback(item.id)) {
+                                                            devFeedbacks = devFeedbacks.filterNot { it.id == item.id }
+                                                        }
+                                                    }
+                                                },
+                                                modifier = Modifier.size(24.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Delete,
+                                                    contentDescription = "Apagar feedback",
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = item.message,
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                        if (item.timestamp.isNotBlank()) {
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = item.timestamp.take(16).replace("T", " "),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
+
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
@@ -200,7 +424,7 @@ fun VipScreen(onBack: () -> Unit) {
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = if (isVip) "VIP Ativo - ${profileName.ifBlank { "Apoiador" }}" else "Seu Perfil & Status VIP",
+                            text = if (isVip) "VIP Ativo • ${profileName.ifBlank { "Apoiador" }}" else "Seu Perfil VIP",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -239,7 +463,7 @@ fun VipScreen(onBack: () -> Unit) {
                     }
 
                     Text(
-                        text = "• Acesso antecipado às atualizações (Beta)\n• Perfis de FPS prontos por jogo (30/40/60 FPS)\n• Presets extras de controles para jogos difíceis\n• Temas visuais exclusivos e selo VIP\n• Suporte prioritário e caixa de ideias de melhorias",
+                        text = "• Acesso antecipado às atualizações (Beta)\n• Perfis de FPS prontos por jogo (30/40/60 FPS)\n• Controles extras exclusivos",
                         style = MaterialTheme.typography.bodyMedium
                     )
 
@@ -276,7 +500,7 @@ fun VipScreen(onBack: () -> Unit) {
                                     checkingPix = true
                                     statusText = "Verificando pagamento no Mercado Pago..."
                                     scope.launch {
-                                        val approved = AphorosApiClient.checkVipPayment(context, pixOrder.paymentId)
+                                        val approved = AphorosApiClient.checkVipPayment(context, paymentId)
                                         checkingPix = false
                                         if (approved) {
                                             isVip = true
@@ -284,7 +508,7 @@ fun VipScreen(onBack: () -> Unit) {
                                             statusText = "Pagamento aprovado! VIP desbloqueado!"
                                             Toast.makeText(context, "VIP Ativado!", Toast.LENGTH_LONG).show()
                                         } else {
-                                            statusText = "Pagamento ainda pendente. Aguarde 5 segundos após pagar e toque novamente."
+                                            statusText = "Pagamento ainda pendente. Aguarde 5 segundos após pagar."
                                         }
                                     }
                                 },
@@ -324,6 +548,7 @@ fun VipScreen(onBack: () -> Unit) {
                     }
                 }
             }
+
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
@@ -332,7 +557,7 @@ fun VipScreen(onBack: () -> Unit) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Caixa de Opinião e Ideias VIP", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        if (isVip) "Envie ideias de atualizações e novidades para o cetusX:"
+                        if (isVip) "Envie ideias de atualizações e novidades para o CetusX."
                         else "Exclusiva para VIPs: ative seu VIP acima para enviar sugestões.",
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -346,11 +571,23 @@ fun VipScreen(onBack: () -> Unit) {
                     )
                     Button(
                         onClick = {
-                                                    if (feedbackText.isBlank()) return@Button
-                        sendingFeedback = true
-                        feedbackText = ""
-                        sendingFeedback = false
-                        Toast.makeText(context, "Ideia registrada no seu perfil VIP!", Toast.LENGTH_LONG).show()
+                            val cleanMsg = feedbackText.trim()
+                            if (cleanMsg.isBlank() || sendingFeedback) return@Button
+                            sendingFeedback = true
+                            scope.launch {
+                                val nick = if (profileName.isNotBlank()) "@${profileName.removePrefix("@")}" else "@JogadorVIP"
+                                val sent = AphorosApiClient.sendVipFeedback(context, nick, cleanMsg)
+                                sendingFeedback = false
+                                if (sent) {
+                                    feedbackText = ""
+                                    Toast.makeText(context, "Ideia enviada para o desenvolvedor!", Toast.LENGTH_LONG).show()
+                                    if (isDevMode) {
+                                        devFeedbacks = AphorosApiClient.getVipFeedbacks()
+                                    }
+                                } else {
+                                    Toast.makeText(context, "Erro ao enviar. Verifique sua internet.", Toast.LENGTH_SHORT).show()
+                                }
+                            }
                         },
                         enabled = isVip && feedbackText.isNotBlank() && !sendingFeedback,
                         modifier = Modifier.fillMaxWidth()
@@ -367,7 +604,7 @@ fun VipScreen(onBack: () -> Unit) {
                     Text("Apoiar o Desenvolvedor (Opcional)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("O emulador e otimizações são 100% gratuitos. Quer apoiar com qualquer valor via Pix?", style = MaterialTheme.typography.bodyMedium)
                     OutlinedButton(
-                        onClick = { copyToClipboard("Chave Pix Apoio", "33581421-ddc7-4eb7-9fb6-35e1669ae723") },
+                        onClick = { copyToClipboard("Chave Pix Apoio", "33581421-ddc7-4eb2-9fb6-35e1665e723") },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Copiar Chave Pix de Apoio") }
                 }
@@ -375,3 +612,5 @@ fun VipScreen(onBack: () -> Unit) {
         }
     }
 }
+
+
