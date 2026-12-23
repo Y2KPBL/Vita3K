@@ -308,8 +308,7 @@ object AphorosApiClient {
 
     suspend fun sendChatMessage(context: Context, friendId: String, text: String): Boolean = withContext(Dispatchers.IO) {
         try {
-            val deviceId = getDeviceId(context)
-            val url = URL("$BASE_URL/api/social/chat/send")
+                        val url = URL("$BASE_URL/api/social/chat/send")
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 30000
@@ -329,6 +328,27 @@ object AphorosApiClient {
             false
         }
     }
+
+    suspend fun sendVipFeedback(context: Context, message: String): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val deviceId = getDeviceId(context)
+            val url = URL("$BASE_URL/api/vip/feedback")
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 30000
+                readTimeout = 30000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("x-api-key", API_SECRET)
+            }
+            val payload = JSONObject().apply {
+                put("deviceId", deviceId)
+                put("message", message)
+            }
+            OutputStreamWriter(conn.outputStream).use { it.write(payload.toString()) }
+            conn.responseCode in 200..299
+        } catch (e: Exception) {
+            false
+        }
+    }
 }
-
-
