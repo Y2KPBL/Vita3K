@@ -91,7 +91,6 @@ import org.vita3k.emulator.ui.theme.ApplyDialogDim
 import org.vita3k.emulator.ui.theme.Vita3KTheme
 import org.vita3k.emulator.ui.viewmodel.EmulationSessionViewModel
 import org.vita3k.emulator.ui.viewmodel.SettingsViewModel
-
 private enum class PauseSettingsScope {
     Global,
     CustomConfig
@@ -130,7 +129,7 @@ private enum class PauseMenuTab(val labelRes: Int, val icon: ImageVector) {
 private fun formatRestartRequiredSettings(
     context: android.content.Context,
     settings: List<RestartRequiredSetting>
-): String = settings.joinToString(separator = "\n- ", prefix = "- ") { setting ->
+): String = settings.joinToString(separator = "\n• ", prefix = "• ") { setting ->
     context.getString(setting.labelResId)
 }
 
@@ -174,7 +173,6 @@ private fun EmulationPauseMenu(
     LaunchedEffect(uiState.isEditingControls) {
         controlsVisibilityState.targetState = uiState.isEditingControls
     }
-
     val hostVisible = menuVisibilityState.currentState ||
         menuVisibilityState.targetState ||
         controlsVisibilityState.currentState ||
@@ -189,7 +187,7 @@ private fun EmulationPauseMenu(
         hostView.visibility = if (hostVisible) View.VISIBLE else View.GONE
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
         ControlsEditorBar(
             visibleState = controlsVisibilityState,
             onDone = { sessionViewModel.finishControlsEditor(activity) },
@@ -255,119 +253,122 @@ private fun EmulationPauseMenu(
                 )
             }
         }
-    }
 
-    if (uiState.showExitConfirmation) {
-        AlertDialog(
-            onDismissRequest = { sessionViewModel.dismissExitConfirmation() },
-            title = { Text(stringResource(R.string.emulation_exit_title)) },
-            text = {
-                ApplyDialogDim()
-                Text(stringResource(R.string.emulation_exit_message))
-            },
-            confirmButton = {
-                TextButton(onClick = { sessionViewModel.confirmExit(activity) }) {
-                    Text(
-                        text = stringResource(R.string.emulation_exit),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { sessionViewModel.dismissExitConfirmation() }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
-        )
-    }
-
-    pendingRestartSettings?.let { settings ->
-        AlertDialog(
-            onDismissRequest = { },
-            title = { Text(stringResource(R.string.settings_restart_required_title)) },
-            text = {
-                ApplyDialogDim()
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.settings_restart_required_summary))
-                    Text(
-                        stringResource(
-                            R.string.settings_restart_required_message,
-                            formatRestartRequiredSettings(context, settings)
+        if (uiState.showExitConfirmation) {
+            AlertDialog(
+                onDismissRequest = { sessionViewModel.dismissExitConfirmation() },
+                title = { Text(stringResource(R.string.emulation_exit_title)) },
+                text = {
+                    ApplyDialogDim()
+                    Text(stringResource(R.string.emulation_exit_message))
+                },
+                confirmButton = {
+                    TextButton(onClick = { sessionViewModel.confirmExit(activity) }) {
+                        Text(
+                            text = stringResource(R.string.emulation_exit),
+                            color = MaterialTheme.colorScheme.error
                         )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { sessionViewModel.dismissExitConfirmation() }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                }
+            )
+        }
+
+        pendingRestartSettings?.let { settings ->
+            AlertDialog(
+                onDismissRequest = {},
+                title = { Text(stringResource(R.string.settings_restart_required_title)) },
+                text = {
+                    ApplyDialogDim()
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(R.string.settings_restart_required_summary))
+                        Text(
+                            stringResource(
+                                R.string.settings_restart_required_message,
+                                formatRestartRequiredSettings(context, settings)
+                            )
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingRestartSettings = null
+                            activity.restartApp(uiState.titleId, "", "")
+                        }
+                    ) {
+                        Text(stringResource(R.string.settings_restart_app))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            pendingRestartSettings = null
+                        }
+                    ) {
+                        Text(stringResource(R.string.settings_restart_later))
+                    }
+                }
+            )
+        }
+
+        settingsViewModel.operationResult?.let { result ->
+            AlertDialog(
+                onDismissRequest = { settingsViewModel.dismissOperationResult() },
+                title = {
+                    Text(
+                        if (result.isError) {
+                            stringResource(R.string.settings_opt_error)
+                        } else {
+                            stringResource(R.string.settings_success_title)
+                        }
                     )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingRestartSettings = null
-                    activity.restartApp(uiState.titleId, "", "")
-                }) {
-                    Text(stringResource(R.string.settings_restart_app))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    pendingRestartSettings = null
-                }) {
-                    Text(stringResource(R.string.settings_restart_later))
-                }
-            }
-        )
-    }
-
-    settingsViewModel.operationResult?.let { result ->
-        AlertDialog(
-            onDismissRequest = { settingsViewModel.dismissOperationResult() },
-            title = {
-                Text(
-                    if (result.isError) {
-                        stringResource(R.string.settings_opt_error)
-                    } else {
-                        stringResource(R.string.settings_success_title)
+                },
+                text = {
+                    ApplyDialogDim()
+                    Text(result.message)
+                },
+                confirmButton = {
+                    TextButton(onClick = { settingsViewModel.dismissOperationResult() }) {
+                        Text(stringResource(R.string.action_ok))
                     }
-                )
-            },
-            text = {
-                ApplyDialogDim()
-                Text(result.message)
-            },
-            confirmButton = {
-                TextButton(onClick = { settingsViewModel.dismissOperationResult() }) {
-                    Text(stringResource(R.string.action_ok))
                 }
-            }
-        )
-    }
+            )
+        }
 
-    globalSettingsViewModel.operationResult?.let { result ->
-        AlertDialog(
-            onDismissRequest = { globalSettingsViewModel.dismissOperationResult() },
-            title = {
-                Text(
-                    if (result.isError) {
-                        stringResource(R.string.settings_opt_error)
-                    } else {
-                        stringResource(R.string.settings_success_title)
+        globalSettingsViewModel.operationResult?.let { result ->
+            AlertDialog(
+                onDismissRequest = { globalSettingsViewModel.dismissOperationResult() },
+                title = {
+                    Text(
+                        if (result.isError) {
+                            stringResource(R.string.settings_opt_error)
+                        } else {
+                            stringResource(R.string.settings_success_title)
+                        }
+                    )
+                },
+                text = {
+                    ApplyDialogDim()
+                    Text(result.message)
+                },
+                confirmButton = {
+                    TextButton(onClick = { globalSettingsViewModel.dismissOperationResult() }) {
+                        Text(stringResource(R.string.action_ok))
                     }
-                )
-            },
-            text = {
-                ApplyDialogDim()
-                Text(result.message)
-            },
-            confirmButton = {
-                TextButton(onClick = { globalSettingsViewModel.dismissOperationResult() }) {
-                    Text(stringResource(R.string.action_ok))
                 }
-            }
-        )
-    }
+            )
+        }
 
-    pendingHelp?.let { help ->
-        SettingsHelpSheet(help = help, onDismiss = { pendingHelp = null })
+        pendingHelp?.let { help ->
+            SettingsHelpSheet(help = help, onDismiss = { pendingHelp = null })
+        }
     }
 }
-
 @Composable
 private fun PauseDrawer(
     activity: Emulator,
@@ -405,7 +406,7 @@ private fun PauseDrawer(
             modifier = Modifier
                 .fillMaxHeight()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 18.dp, vertical = 18.dp),
+                .padding(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             PauseHeader(
@@ -557,7 +558,6 @@ private fun PauseStatusBanner(message: String) {
         )
     }
 }
-
 @Composable
 private fun SessionTab(
     activity: Emulator,
@@ -609,7 +609,7 @@ private fun SessionTab(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Perfil de Desempenho - cetusX",
+                    text = "Perfil de Desempenho - CetusX",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -672,7 +672,75 @@ private fun SessionTab(
                         Text("Pesado", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+
+                val isVipUser = remember {
+                    activity.getSharedPreferences("aphorosv_vip", android.content.Context.MODE_PRIVATE)
+                        .getBoolean("is_vip", false)
+                }
+                val applyVipFpsPreset: (Int) -> Unit = { targetFps ->
+                    if (!isVipUser) {
+                        sessionViewModel.showStatusMessage("Recurso exclusivo VIP! Ative o VIP no menu principal.")
+                    } else {
+                        settingsViewModel.config.apply {
+                            when (targetFps) {
+                                30 -> {
+                                    fpsHack = false
+                                    vblankRate = 60
+                                    turboMode = false
+                                }
+                                40 -> {
+                                    fpsHack = true
+                                    vblankRate = 40
+                                    turboMode = true
+                                }
+                                60 -> {
+                                    fpsHack = true
+                                    vblankRate = 60
+                                    turboMode = true
+                                }
+                            }
+                        }
+                        settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
+                            sessionViewModel.promoteOverlayToGameOverride(activity)
+                            if (restartRequired.isEmpty()) {
+                                sessionViewModel.showStatusMessage("Preset VIP $targetFps FPS ativado!")
+                            } else {
+                                onNeedsRestart(restartRequired)
+                            }
+                        }
+                    }
+                }
+
+                Text(
+                    text = if (isVipUser) "⭐ Presets de FPS VIP (Por Jogo)" else "🔒 Presets de FPS (Exclusivo VIP)",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (isVipUser) Color(0xFFFFD700) else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { applyVipFpsPreset(30) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("30 FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    OutlinedButton(
+                        onClick = { applyVipFpsPreset(40) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("40 FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    OutlinedButton(
+                        onClick = { applyVipFpsPreset(60) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("60 FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
+        }
 
         CustomConfigSection(
             settingsLoaded = settingsLoaded,
@@ -706,8 +774,6 @@ private fun SessionTab(
         }
     }
 }
-}
-
 @Composable
 private fun CustomConfigSection(
     settingsLoaded: Boolean,
@@ -811,13 +877,67 @@ private fun ControlsTab(
     OverlaySettingsRows(
         overlayConfig = sessionViewModel.currentOverlayConfig(),
         onOverlayConfigChange = { updated ->
-            sessionViewModel.updateOverlayConfig(activity) { updated }
+            sessionViewModel.updateOverlayConfig(activity, updated)
         },
         onShowHelp = onShowHelp,
         controllerConnected = uiState.controllerConnected,
         onStartControlsEditor = { sessionViewModel.startControlsEditor(activity) },
         onResetControlsLayout = { sessionViewModel.resetControlsLayout(activity) }
     )
+
+    val isVipControls = remember {
+        activity.getSharedPreferences("aphorosv_vip", android.content.Context.MODE_PRIVATE)
+            .getBoolean("is_vip", false)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f),
+        shape = RoundedCornerShape(18.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = if (isVipControls) "⭐ Presets Extras de Controle VIP" else "🔒 Presets Extras de Controle (VIP)",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = if (isVipControls) Color(0xFFFFD700) else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        if (!isVipControls) {
+                            sessionViewModel.showStatusMessage("Preset exclusivo VIP!")
+                        } else {
+                            val current = sessionViewModel.currentOverlayConfig()
+                            sessionViewModel.updateOverlayConfig(activity, current.copy(opacity = 0.42f, scale = 1.05f))
+                            sessionViewModel.showStatusMessage("Preset VIP: Visão Limpa (42% opacidade)")
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Visão Limpa", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                OutlinedButton(
+                    onClick = {
+                        if (!isVipControls) {
+                            sessionViewModel.showStatusMessage("Preset exclusivo VIP!")
+                        } else {
+                            val current = sessionViewModel.currentOverlayConfig()
+                            sessionViewModel.updateOverlayConfig(activity, current.copy(opacity = 0.78f, scale = 1.18f))
+                            sessionViewModel.showStatusMessage("Preset VIP: Ação / Rayman Pro")
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Ação Pro", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -869,7 +989,6 @@ private fun ControllerTab(
         )
     }
 }
-
 @Composable
 private fun EmbeddedSettingsTab(
     activity: Emulator,
@@ -1026,14 +1145,12 @@ private fun EmbeddedSettingsTab(
             category = selectedCategory,
             cfg = activeViewModel.config,
             overlayConfig = sessionViewModel.currentOverlayConfig(),
-            modulesList = activeViewModel.modulesList,
-            modulesSearch = activeViewModel.modulesSearch,
-            onModulesSearchChange = activeViewModel::onModulesSearchChange,
-            onToggleModule = activeViewModel::toggleModule,
+            moduleList = activeViewModel.moduleList,
+            moduleSearch = activeViewModel.moduleSearch,
+            onModuleSearchChange = activeViewModel::onModuleSearchChange,
             supportedMemoryMappingMask = activeViewModel.supportedMemoryMappingMask,
             customDriverLoadStatus = activeViewModel.customDriverLoadStatus,
             availableCameras = activeViewModel.availableCameras,
-            availableAdhocAddresses = activeViewModel.availableAdhocAddresses,
             currentStoragePath = activeViewModel.currentStoragePath,
             defaultStoragePath = activeViewModel.defaultStoragePath,
             onChangeStorageFolder = {},
@@ -1060,11 +1177,10 @@ private fun EmbeddedSettingsTab(
             onSelectCustomDriver = activeViewModel::selectCustomDriver,
             onUpdate = activeViewModel::update,
             onOverlayConfigChange = { updated ->
-                sessionViewModel.updateOverlayConfig(activity) { updated }
+                sessionViewModel.updateOverlayConfig(activity, updated)
             },
             onStartControlsEditor = { sessionViewModel.startControlsEditor(activity) },
             onResetControlsLayout = { sessionViewModel.resetControlsLayout(activity) },
-            controllerConnected = sessionViewModel.uiState.controllerConnected,
             onShowHelp = onShowHelp
         )
 
@@ -1088,7 +1204,7 @@ private fun ControlsEditorBar(
         OverlayEditorPalette(
             onDone = onDone,
             onReset = onReset,
-            modifier = modifier
+            modifier = Modifier
         )
     }
 }
