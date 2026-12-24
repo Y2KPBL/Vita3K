@@ -15,6 +15,7 @@ import org.vita3k.emulator.ui.viewmodel.AppsListViewModel
 import org.vita3k.emulator.ui.viewmodel.InstallViewModel
 import org.vita3k.emulator.ui.viewmodel.SettingsViewModel
 import org.vita3k.emulator.ui.viewmodel.UserManagementViewModel
+import android.content.pm.ActivityInfo
 
 class MainActivity : AppCompatActivity() {
     private val appsListViewModel: AppsListViewModel by viewModels()
@@ -102,6 +103,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
 
         prepareFrontendRuntime()
         setTheme(R.style.Theme_Vita3K)
