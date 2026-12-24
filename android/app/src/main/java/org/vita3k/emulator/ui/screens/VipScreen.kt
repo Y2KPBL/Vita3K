@@ -752,8 +752,4 @@ fun VipScreen(onBack: () -> Unit) {
                     }
                 }
             }
-        }
-    }
-    }
-}
 
