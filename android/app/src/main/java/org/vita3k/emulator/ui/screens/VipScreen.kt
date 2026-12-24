@@ -550,7 +550,7 @@ fun VipScreen(onBack: () -> Unit) {
                                     feedbackText = ""
                                     Toast.makeText(context, "Ideia enviada para o desenvolvedor!", Toast.LENGTH_LONG).show()
                                     if (isDevMode) {
-                                        devFeedbacks = AphorosApiClient.getVipFeedbacks(context)
+                                        devFeedbacks = AphorosApiClient.getDevFeedbackInbox(DEV_FEEDBACK_CHANNEL_ID)
                                     }
                                 } else {
                                     Toast.makeText(context, "Erro ao enviar. Verifique sua internet.", Toast.LENGTH_SHORT).show()
@@ -754,4 +754,5 @@ fun VipScreen(onBack: () -> Unit) {
                     }
                 }
             }
+}
 
