@@ -451,13 +451,13 @@ object AphorosApiClient {
             val item = arr.getJSONObject(i)
             list.add(
                 VipFeedbackItem(
-                    id = item.optString("id", ""),
-                    nickname = item.optString("nickname", ""),
-                    message = item.optString("message", ""),
-                    timestamp = item.optLong("timestamp", 0L),
-                    read = item.optBoolean("read", false)
-                )
-            )
+   id = item.optString("id", ""),
+                    userId = item.optString("userId", ""),
+   nickname = item.optString("nickname", ""),
+  message = item.optString("message", ""),
+   timestamp = item.optLong("timestamp", 0L),
+   read = item.optBoolean("read", false)
+   )
         }
         return list
     }
