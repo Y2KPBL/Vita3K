@@ -1,13 +1,13 @@
 package org.vita3k.emulator.ui.screens
 
 import android.content.Context
+import android.provider.Settings
 import android.widget.Toast
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,22 +26,26 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,15 +57,26 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.vita3k.emulator.ui.AphorosApiClient
-import org.vita3k.emulator.ui.ChatMessageItem
-import org.vita3k.emulator.ui.RankingEntry
+import org.vita3k.emulator.ui.ChatGroupData
+import org.vita3k.emulator.ui.ChatMessageData
+import org.vita3k.emulator.ui.UserProfileData
+import org.vita3k.emulator.ui.components.CetusNicknameWithBadges
+import kotlin.math.cos
+import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,68 +86,99 @@ fun UserAccountScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val prefs = remember { context.getSharedPreferences("aphorosv_vip", Context.MODE_PRIVATE) }
-    val deviceId = remember { AphorosApiClient.getDeviceId(context) }
+    val prefs = remember { context.getSharedPreferences("aphoros_vip", Context.MODE_PRIVATE) }
+    val profilePrefs = remember { context.getSharedPreferences("cetusx_profile", Context.MODE_PRIVATE) }
+    val deviceId = remember {
+        val saved = profilePrefs.getString("userId", "") ?: ""
+        if (saved.isNotBlank()) saved else {
+            val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: "cetus_user"
+            profilePrefs.edit().putString("userId", androidId).apply()
+            androidId
+        }
+    }
 
     var savedNickname by remember { mutableStateOf(prefs.getString("profile_name", "") ?: "") }
     var nicknameInput by remember { mutableStateOf(savedNickname.removePrefix("@")) }
     var isVip by remember { mutableStateOf(prefs.getBoolean("is_vip", false)) }
+    var isSupporter by remember { mutableStateOf(prefs.getBoolean("is_supporter", false)) }
+    var isDev by remember { mutableStateOf(prefs.getBoolean("is_dev", false)) }
     var isChecking by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
 
-    // Estados de Trofeus e Social
     var platinumCount by remember { mutableIntStateOf(prefs.getInt("trophies_plat", 0)) }
     var goldCount by remember { mutableIntStateOf(prefs.getInt("trophies_gold", 0)) }
     var silverCount by remember { mutableIntStateOf(prefs.getInt("trophies_silver", 0)) }
     var bronzeCount by remember { mutableIntStateOf(prefs.getInt("trophies_bronze", 0)) }
+    val currentXp = AphorosApiClient.calculateTrophyXp(bronzeCount, silverCount, goldCount, platinumCount)
+    val currentLevel = AphorosApiClient.calculateTrophyLevel(currentXp)
 
+    var selectedTab by remember { mutableIntStateOf(0) }
     var friendInput by remember { mutableStateOf("") }
     var friendStatus by remember { mutableStateOf("") }
-    var rankingList by remember { mutableStateOf<List<RankingEntry>>(emptyList()) }
-    var selectedFriendId by remember { mutableStateOf("") }
-    var chatMessages by remember { mutableStateOf<List<ChatMessageItem>>(emptyList()) }
+    var rankingList by remember { mutableStateOf<List<UserProfileData>>(emptyList()) }
+    var friendsList by remember { mutableStateOf<List<UserProfileData>>(emptyList()) }
+    var myGroupsList by remember { mutableStateOf<List<ChatGroupData>>(emptyList()) }
+    var publicGroupsList by remember { mutableStateOf<List<ChatGroupData>>(emptyList()) }
+
+    var activeTargetId by remember { mutableStateOf("") }
+    var activeTargetTitle by remember { mutableStateOf("Chat") }
+    var activeIsGroup by remember { mutableStateOf(false) }
+    var chatMessages by remember { mutableStateOf<List<ChatMessageData>>(emptyList()) }
     var chatInput by remember { mutableStateOf("") }
     var isSendingMsg by remember { mutableStateOf(false) }
 
+    var showCreateGroupDialog by remember { mutableStateOf(false) }
+    var joinPasswordInput by remember { mutableStateOf("") }
+    var joinGroupIdInput by remember { mutableStateOf("") }
+    var showJoinByIdDialog by remember { mutableStateOf(false) }
     suspend fun refreshSocialData() {
-        val list = AphorosApiClient.getRanking(context)
-        rankingList = list
-        val friendsOnly = list.filter { !it.isMe }
-        if (friendsOnly.isNotEmpty() && (selectedFriendId.isEmpty() || friendsOnly.none { it.deviceId == selectedFriendId })) {
-            selectedFriendId = friendsOnly.first().deviceId
+        rankingList = AphorosApiClient.getLeaderboard()
+        friendsList = AphorosApiClient.getFriendsList(deviceId)
+        myGroupsList = AphorosApiClient.getUserGroups(deviceId)
+        publicGroupsList = AphorosApiClient.getPublicGroups()
+
+        if (activeTargetId.isBlank() && friendsList.isNotEmpty()) {
+            activeTargetId = friendsList.first().userId
+            activeTargetTitle = "@${friendsList.first().nickname.removePrefix("@")}"
+            activeIsGroup = false
         }
-        if (selectedFriendId.isNotEmpty()) {
-            chatMessages = AphorosApiClient.getChatMessages(context, selectedFriendId)
+        if (activeTargetId.isNotBlank()) {
+            chatMessages = AphorosApiClient.getChatMessages(deviceId, activeTargetId, activeIsGroup)
         }
     }
 
     LaunchedEffect(Unit) {
-        val remote = AphorosApiClient.fetchUser(context)
-        if (remote.error == null) {
-            if (remote.registered && remote.nickname.isNotBlank()) {
+        val remote = AphorosApiClient.getUserProfile(deviceId)
+        if (remote != null) {
+            if (remote.nickname.isNotBlank()) {
                 val clean = remote.nickname.removePrefix("@")
+                prefs.edit().putString("profile_name", clean).apply()
                 savedNickname = clean
                 if (nicknameInput.isBlank()) nicknameInput = clean
-                prefs.edit().putString("profile_name", clean).apply()
             }
             isVip = remote.isVip
-            prefs.edit().putBoolean("is_vip", remote.isVip).apply()
+            isSupporter = remote.isSupporter
+            isDev = remote.isDev
+            prefs.edit()
+                .putBoolean("is_vip", remote.isVip)
+                .putBoolean("is_supporter", remote.isSupporter)
+                .putBoolean("is_dev", remote.isDev)
+                .apply()
         }
-        AphorosApiClient.syncTrophies(context, platinumCount, goldCount, silverCount, bronzeCount)
+        AphorosApiClient.syncTrophies(deviceId, bronzeCount, silverCount, goldCount, platinumCount)
         refreshSocialData()
     }
 
-    LaunchedEffect(selectedFriendId) {
-        if (selectedFriendId.isNotEmpty()) {
-            chatMessages = AphorosApiClient.getChatMessages(context, selectedFriendId)
+    LaunchedEffect(activeTargetId, activeIsGroup) {
+        if (activeTargetId.isNotBlank()) {
+            chatMessages = AphorosApiClient.getChatMessages(deviceId, activeTargetId, activeIsGroup)
         }
     }
-
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Conta & Social CetusX") },
+                title = { Text("Conta, Grupos & Ranking CetusX") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
@@ -151,9 +198,8 @@ fun UserAccountScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Card 1: Perfil e Nickname Unico
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -175,25 +221,53 @@ fun UserAccountScreen(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Spacer(modifier = Modifier.width(8.dp))
+                            if (savedNickname.isNotBlank()) {
+                                CetusNicknameWithBadges(
+                                    nickname = savedNickname,
+                                    isVip = isVip,
+                                    isSupporter = isSupporter,
+                                    isDev = isDev,
+                                    trophyLevel = currentLevel,
+                                    fontSize = 15.sp
+                                )
+                            } else {
+                                Text(
+                                    text = "Sem @nickname",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        if (currentLevel >= 100) {
+                            Level100WhaleKrakenEmblem(size = 36.dp)
+                        } else {
+                            OutlinedButton(onClick = onOpenVip) {
+                                Text(if (isVip) "VIP Ativo" else "Ser VIP / Apoiador", fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
                             Text(
-                                text = if (savedNickname.isNotBlank()) "@${savedNickname.removePrefix("@")}" else "Sem Nickname",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                text = "Nível de Troféus: $currentLevel / 100 ($currentXp XP)",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (currentLevel >= 100) Color(0xFFFFD700) else MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "P:$platinumCount O:$goldCount Pr:$silverCount B:$bronzeCount",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = if (isVip) Icons.Default.Star else Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                tint = if (isVip) Color(0xFFFFD700) else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = if (isVip) "VIP" else "Grátis",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                        LinearProgressIndicator(
+                            progress = { (currentLevel / 100f).coerceIn(0.01f, 1f) },
+                            modifier = Modifier.fillMaxWidth().height(6.dp)
+                        )
                     }
 
                     Row(
@@ -204,7 +278,7 @@ fun UserAccountScreen(
                         OutlinedTextField(
                             value = nicknameInput,
                             onValueChange = { raw ->
-                                val filtered = raw.filter { it.isLetterOrDigit() || it == '_' }.take(16)
+                                val filtered = raw.filter { it.isLetterOrDigit() || it == '_' }.take(18)
                                 nicknameInput = filtered
                                 statusMessage = ""
                             },
@@ -224,18 +298,22 @@ fun UserAccountScreen(
                                 statusMessage = "Salvando..."
                                 isError = false
                                 scope.launch {
-                                    val res = AphorosApiClient.registerNickname(context, candidate)
+                                    val res = AphorosApiClient.updateUserProfile(
+                                        userId = deviceId,
+                                        nickname = candidate,
+                                        displayName = candidate
+                                    )
                                     isChecking = false
-                                    if (res.error == null && res.registered) {
-                                        val clean = res.nickname.removePrefix("@")
+                                    res.onSuccess { updated ->
+                                        val clean = updated.nickname.removePrefix("@")
                                         prefs.edit().putString("profile_name", clean).apply()
                                         savedNickname = clean
                                         isError = false
                                         statusMessage = "Nickname @$clean salvo!"
                                         refreshSocialData()
-                                    } else {
+                                    }.onFailure { err ->
                                         isError = true
-                                        statusMessage = res.error ?: "Nickname indisponível."
+                                        statusMessage = err.message ?: "Nickname indisponível."
                                     }
                                 }
                             },
@@ -254,8 +332,6 @@ fun UserAccountScreen(
                     }
                 }
             }
-
-            // Card 2: Adicionar Amigo por @nickname e Sincronizar Trofeus
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -265,85 +341,192 @@ fun UserAccountScreen(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = "Adicionar Amigo & Meus Troféus",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = friendInput,
-                            onValueChange = { friendInput = it.take(18) },
-                            modifier = Modifier.weight(1f),
-                            singleLine = true,
-                            label = { Text("Buscar amigo (@nickname)") }
-                        )
-                        Button(
-                            onClick = {
-                                val target = friendInput.trim()
-                                if (target.isEmpty()) return@Button
-                                scope.launch {
-                                    val res = AphorosApiClient.addFriend(context, target)
-                                    res.onSuccess { msg ->
-                                        friendStatus = msg
-                                        friendInput = ""
-                                        refreshSocialData()
-                                    }.onFailure { err ->
-                                        friendStatus = err.message ?: "Não encontrado"
-                                    }
-                                }
-                            },
-                            enabled = friendInput.trim().length >= 3
-                        ) {
-                            Icon(Icons.Default.PersonAdd, contentDescription = "Adicionar")
-                        }
-                    }
-
-                    if (friendStatus.isNotEmpty()) {
-                        Text(
-                            text = friendStatus,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("🏆 P:$platinumCount  🥇 O:$goldCount  🥈 Pr:$silverCount  🥉 B:$bronzeCount", fontSize = 12.sp)
-                        OutlinedButton(
-                            onClick = {
-                                bronzeCount += 1
-                                prefs.edit().putInt("trophies_bronze", bronzeCount).apply()
-                                scope.launch {
-                                    AphorosApiClient.syncTrophies(context, platinumCount, goldCount, silverCount, bronzeCount)
-                                    refreshSocialData()
-                                    Toast.makeText(context, "Troféus sincronizados no placar!", Toast.LENGTH_SHORT).show()
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilterChip(
+                                selected = selectedTab == 0,
+                                onClick = { selectedTab = 0 },
+                                label = { Text("Amigos (${friendsList.size})") }
+                            )
+                            FilterChip(
+                                selected = selectedTab == 1,
+                                onClick = { selectedTab = 1 },
+                                label = { Text("Meus Grupos (${myGroupsList.size})") }
+                            )
+                            FilterChip(
+                                selected = selectedTab == 2,
+                                onClick = { selectedTab = 2 },
+                                label = { Text("Públicos (${publicGroupsList.size})") }
+                            )
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(onClick = { showJoinByIdDialog = true }) {
+                                Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Senha", fontSize = 11.sp)
+                            }
+                            Button(onClick = { showCreateGroupDialog = true }) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Criar Grupo", fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    when (selectedTab) {
+                        0 -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = friendInput,
+                                    onValueChange = { friendInput = it.take(18) },
+                                    modifier = Modifier.weight(1f),
+                                    singleLine = true,
+                                    label = { Text("Buscar amigo (@nickname)") }
+                                )
+                                Button(
+                                    onClick = {
+                                        val target = friendInput.trim()
+                                        if (target.isEmpty()) return@Button
+                                        scope.launch {
+                                            val res = AphorosApiClient.addFriendByNickname(deviceId, target)
+                                            res.onSuccess { msg ->
+                                                friendStatus = msg
+                                                friendInput = ""
+                                                refreshSocialData()
+                                            }.onFailure { err ->
+                                                friendStatus = err.message ?: "Não encontrado"
+                                            }
+                                        }
+                                    },
+                                    enabled = friendInput.trim().length >= 3
+                                ) {
+                                    Icon(Icons.Default.PersonAdd, contentDescription = "Adicionar")
                                 }
-                            },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            Text("+1 Troféu / Sync", fontSize = 11.sp)
+                            }
+                            if (friendStatus.isNotEmpty()) {
+                                Text(friendStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+
+                        1 -> {
+                            if (myGroupsList.isEmpty()) {
+                                Text(
+                                    "Você ainda não participa de nenhum grupo. Crie um grupo privado (até 11 membros) ou público (até 121 membros).",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                myGroupsList.forEach { grp ->
+                                    Surface(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                activeTargetId = grp.groupId
+                                                activeTargetTitle = grp.name
+                                                activeIsGroup = true
+                                            },
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (activeIsGroup && activeTargetId == grp.groupId)
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                                        else MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(10.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column {
+                                                Text(
+                                                    text = "${if (grp.isPrivate) "🔒" else "🌐"} ${grp.name}",
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 13.sp
+                                                )
+                                                Text(
+                                                    text = if (grp.isPrivate)
+                                                        "Privado • ID: ${grp.groupId} • Senha: ${grp.password}"
+                                                    else
+                                                        "Público • Categoria: ${grp.category}",
+                                                    fontSize = 11.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            Text(
+                                                text = "${grp.memberCount}/${grp.maxMembers}",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        2 -> {
+                            if (publicGroupsList.isEmpty()) {
+                                Text(
+                                    "Nenhum grupo público disponível no momento.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                publicGroupsList.forEach { grp ->
+                                    Surface(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                scope.launch {
+                                                    AphorosApiClient.joinGroup(deviceId, grp.groupId)
+                                                    activeTargetId = grp.groupId
+                                                    activeTargetTitle = grp.name
+                                                    activeIsGroup = true
+                                                    refreshSocialData()
+                                                }
+                                            },
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(10.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column {
+                                                Text("🌐 ${grp.name}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                                Text(
+                                                    "Categoria: ${grp.category} • Moderação ativa",
+                                                    fontSize = 11.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            Text(
+                                                "${grp.memberCount}/${grp.maxMembers}",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
-
-            // Card 3: PLACAR AO LADO DO CHAT (2 Colunas)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 280.dp, max = 380.dp),
+                    .heightIn(min = 240.dp, max = 360.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // COLUNA ESQUERDA: PLACAR (RANKING)
                 Surface(
                     modifier = Modifier
                         .weight(1f)
@@ -356,7 +539,7 @@ fun UserAccountScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "🏆 Placar Ranking",
+                            text = "🏆 Placar Ranking (1–100)",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -365,7 +548,7 @@ fun UserAccountScreen(
 
                         if (rankingList.isEmpty()) {
                             Text(
-                                text = "Adicione amigos pelo @nickname para disputar o 1º lugar!",
+                                text = "Adicione amigos pelo @nickname para disputar o ranking!",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -376,45 +559,51 @@ fun UserAccountScreen(
                             ) {
                                 items(rankingList.size) { index ->
                                     val entry = rankingList[index]
+                                    val isMe = entry.userId == deviceId
                                     val medal = when (index) {
-                                        0 -> "🥇 1º"
-                                        1 -> "🥈 2º"
-                                        2 -> "🥉 3º"
+                                        0 -> "🥇"
+                                        1 -> "🥈"
+                                        2 -> "🥉"
                                         else -> "#${index + 1}"
                                     }
-                                    val isSelected = !entry.isMe && entry.deviceId == selectedFriendId
                                     Surface(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clickable(enabled = !entry.isMe) {
-                                                selectedFriendId = entry.deviceId
+                                            .clickable(enabled = !isMe) {
+                                                activeTargetId = entry.userId
+                                                activeTargetTitle = "@${entry.nickname.removePrefix("@")}"
+                                                activeIsGroup = false
                                             },
                                         shape = RoundedCornerShape(10.dp),
                                         color = when {
-                                            index == 0 -> Color(0xFFFFD700).copy(alpha = 0.18f)
-                                            isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                                            index == 0 -> Color(0xFFFFD700).copy(alpha = 0.16f)
+                                            !activeIsGroup && activeTargetId == entry.userId -> MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
                                             else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
                                         }
                                     ) {
                                         Column(modifier = Modifier.padding(8.dp)) {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text(
-                                                    text = "$medal ${entry.nickname}${if (entry.isMe) " (Você)" else ""}",
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                                Text(
-                                                    text = "${entry.score} pts",
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Text("$medal ", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                                    CetusNicknameWithBadges(
+                                                        nickname = entry.nickname,
+                                                        isVip = entry.isVip,
+                                                        isSupporter = entry.isSupporter,
+                                                        isDev = entry.isDev,
+                                                        trophyLevel = entry.trophyLevel,
+                                                        fontSize = 11.sp
+                                                    )
+                                                }
+                                                if (entry.trophyLevel >= 100) {
+                                                    Level100WhaleKrakenEmblem(size = 20.dp)
+                                                }
                                             }
                                             Text(
-                                                text = "🏆${entry.platinum} 🥇${entry.gold} 🥈${entry.silver} 🥉${entry.bronze}",
+                                                text = "${entry.trophyXp} XP • P:${entry.platinumTrophies} O:${entry.goldTrophies} Pr:${entry.silverTrophies} B:${entry.bronzeTrophies}",
                                                 fontSize = 10.sp,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -425,8 +614,6 @@ fun UserAccountScreen(
                         }
                     }
                 }
-
-                // COLUNA DIREITA: CHAT ENTRE AMIGOS
                 Surface(
                     modifier = Modifier
                         .weight(1f)
@@ -434,58 +621,53 @@ fun UserAccountScreen(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                 ) {
-                    val activeFriend = rankingList.firstOrNull { it.deviceId == selectedFriendId }
                     Column(
                         modifier = Modifier.padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = if (activeFriend != null) "💬 Chat: ${activeFriend.nickname}" else "💬 Chat",
+                            text = if (activeTargetId.isNotBlank()) "💬 $activeTargetTitle" else "💬 Selecione um chat",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
                         HorizontalDivider()
 
-                        if (activeFriend == null) {
+                        if (activeTargetId.isBlank()) {
                             Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth(),
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Toque em um amigo no Placar ao lado para conversar.",
+                                    text = "Toque em um amigo ou grupo para conversar.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         } else {
                             LazyColumn(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 items(chatMessages) { msg ->
-                                    val isMine = msg.from == deviceId
-                                    Box(
+                                    val isMine = msg.senderId == deviceId
+                                    Surface(
                                         modifier = Modifier.fillMaxWidth(),
-                                        contentAlignment = if (isMine) Alignment.CenterEnd else Alignment.CenterStart
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (isMine)
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                                        else MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
                                     ) {
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = if (isMine) {
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                                            } else {
-                                                MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
-                                            }
-                                        ) {
-                                            Text(
-                                                text = msg.text,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                                fontSize = 12.sp
+                                        Column(modifier = Modifier.padding(7.dp)) {
+                                            CetusNicknameWithBadges(
+                                                nickname = msg.senderNickname,
+                                                isVip = msg.isVip,
+                                                isSupporter = msg.isSupporter,
+                                                isDev = msg.isDev,
+                                                trophyLevel = msg.trophyLevel,
+                                                fontSize = 10.sp
                                             )
+                                            Text(text = msg.message, fontSize = 12.sp)
                                         }
                                     }
                                 }
@@ -494,28 +676,36 @@ fun UserAccountScreen(
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 OutlinedTextField(
                                     value = chatInput,
-                                    onValueChange = { chatInput = it.take(200) },
+                                    onValueChange = { chatInput = it.take(300) },
                                     modifier = Modifier.weight(1f),
                                     singleLine = true,
-                                    placeholder = { Text("Mensagem...", fontSize = 11.sp) }
+                                    placeholder = { Text("Mensagem...", fontSize = 12.sp) }
                                 )
                                 IconButton(
+                                    enabled = !isSendingMsg && chatInput.trim().isNotEmpty(),
                                     onClick = {
-                                        val txt = chatInput.trim()
-                                        if (txt.isEmpty() || isSendingMsg) return@IconButton
+                                        val textToSend = chatInput.trim()
                                         isSendingMsg = true
-                                        chatInput = ""
                                         scope.launch {
-                                            AphorosApiClient.sendChatMessage(context, activeFriend.deviceId, txt)
-                                            chatMessages = AphorosApiClient.getChatMessages(context, activeFriend.deviceId)
+                                            val res = AphorosApiClient.sendChatMessage(
+                                                senderId = deviceId,
+                                                targetId = activeTargetId,
+                                                isGroup = activeIsGroup,
+                                                message = textToSend
+                                            )
                                             isSendingMsg = false
+                                            res.onSuccess {
+                                                chatInput = ""
+                                                chatMessages = AphorosApiClient.getChatMessages(deviceId, activeTargetId, activeIsGroup)
+                                            }.onFailure { err ->
+                                                Toast.makeText(context, err.message ?: "Erro ao enviar", Toast.LENGTH_LONG).show()
+                                            }
                                         }
-                                    },
-                                    enabled = chatInput.trim().isNotEmpty() && !isSendingMsg
+                                    }
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar")
                                 }
@@ -524,13 +714,182 @@ fun UserAccountScreen(
                     }
                 }
             }
-
-            Button(
-                onClick = onOpenVip,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (isVip) "Gerenciar Benefícios VIP" else "Conhecer Recursos VIP")
-            }
         }
+        if (showCreateGroupDialog) {
+            var groupName by remember { mutableStateOf("") }
+            var isPrivate by remember { mutableStateOf(true) }
+            var category by remember { mutableStateOf("Jogos & Dicas") }
+            val categories = listOf("Jogos & Dicas", "Configurações & FPS", "Troféus & Platinas", "Bate-papo Geral")
+
+            AlertDialog(
+                onDismissRequest = { showCreateGroupDialog = false },
+                title = { Text("Criar Novo Grupo") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = groupName,
+                            onValueChange = { groupName = it.take(28) },
+                            singleLine = true,
+                            label = { Text("Nome do Grupo") }
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(if (isPrivate) "Grupo Privado (até 11 membros)" else "Grupo Público (até 121 membros)", fontSize = 12.sp)
+                            Switch(checked = isPrivate, onCheckedChange = { isPrivate = it })
+                        }
+                        if (isPrivate) {
+                            Text(
+                                "Senha única gerada automaticamente. Sem censura entre membros.",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            Text("Categoria obrigatória (filtro ativo; 5 infrações = mute 2h):", fontSize = 11.sp)
+                            categories.forEach { cat ->
+                                FilterChip(
+                                    selected = category == cat,
+                                    onClick = { category = cat },
+                                    label = { Text(cat, fontSize = 11.sp) }
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        enabled = groupName.trim().length >= 3,
+                        onClick = {
+                            scope.launch {
+                                val res = AphorosApiClient.createGroup(
+                                    ownerId = deviceId,
+                                    name = groupName.trim(),
+                                    isPrivate = isPrivate,
+                                    category = if (isPrivate) "" else category
+                                )
+                                res.onSuccess { created ->
+                                    showCreateGroupDialog = false
+                                    activeTargetId = created.groupId
+                                    activeTargetTitle = created.name
+                                    activeIsGroup = true
+                                    selectedTab = 1
+                                    refreshSocialData()
+                                    if (created.isPrivate && created.password.isNotBlank()) {
+                                        Toast.makeText(context, "Grupo criado! Senha: ${created.password}", Toast.LENGTH_LONG).show()
+                                    }
+                                }.onFailure { err ->
+                                    Toast.makeText(context, err.message ?: "Erro ao criar grupo", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    ) { Text("Criar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showCreateGroupDialog = false }) { Text("Cancelar") }
+                }
+            )
+        }
+
+        if (showJoinByIdDialog) {
+            AlertDialog(
+                onDismissRequest = { showJoinByIdDialog = false },
+                title = { Text("Entrar em Grupo Privado") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = joinGroupIdInput,
+                            onValueChange = { joinGroupIdInput = it.trim() },
+                            singleLine = true,
+                            label = { Text("ID do Grupo") }
+                        )
+                        OutlinedTextField(
+                            value = joinPasswordInput,
+                            onValueChange = { joinPasswordInput = it.trim() },
+                            singleLine = true,
+                            label = { Text("Senha Única do Grupo") }
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        enabled = joinGroupIdInput.isNotBlank() && joinPasswordInput.isNotBlank(),
+                        onClick = {
+                            scope.launch {
+                                val res = AphorosApiClient.joinGroup(deviceId, joinGroupIdInput, joinPasswordInput)
+                                res.onSuccess {
+                                    showJoinByIdDialog = false
+                                    activeTargetId = joinGroupIdInput
+                                    activeTargetTitle = "Grupo #$joinGroupIdInput"
+                                    activeIsGroup = true
+                                    selectedTab = 1
+                                    refreshSocialData()
+                                }.onFailure { err ->
+                                    Toast.makeText(context, err.message ?: "Senha ou ID inválido", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    ) { Text("Entrar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showJoinByIdDialog = false }) { Text("Cancelar") }
+                }
+            )
+        }
+    }
+}
+@Composable
+fun Level100WhaleKrakenEmblem(size: Dp = 32.dp) {
+    Canvas(modifier = Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val cx = w / 2f
+        val cy = h / 2f
+        val outerR = w * 0.49f
+        val innerR = w * 0.22f
+
+        val star = Path()
+        for (i in 0 until 10) {
+            val r = if (i % 2 == 0) outerR else innerR
+            val angle = Math.toRadians((i * 36.0) - 90.0)
+            val x = cx + (r * cos(angle)).toFloat()
+            val y = cy + (r * sin(angle)).toFloat()
+            if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
+        }
+        star.close()
+
+        drawPath(
+            path = star,
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFFFFFBEB), Color(0xFFFFD700), Color(0xFFB45309))
+            )
+        )
+        drawPath(path = star, color = Color(0xFF78350F), style = Stroke(width = 1.5f))
+
+        drawCircle(
+            color = Color(0xFFDC2626).copy(alpha = 0.45f),
+            radius = w * 0.16f,
+            center = Offset(cx, cy)
+        )
+
+        drawOval(
+            color = Color(0xFF0F172A),
+            topLeft = Offset(cx - w * 0.23f, cy - h * 0.08f),
+            size = Size(w * 0.25f, h * 0.14f)
+        )
+
+        drawLine(
+            color = Color(0xFF991B1B),
+            start = Offset(cx + w * 0.03f, cy - h * 0.07f),
+            end = Offset(cx + w * 0.23f, cy + h * 0.09f),
+            strokeWidth = 2.4f,
+            cap = StrokeCap.Round
+        )
+        drawCircle(
+            color = Color(0xFFEF4444),
+            radius = w * 0.03f,
+            center = Offset(cx + w * 0.02f, cy + h * 0.04f)
+        )
     }
 }
