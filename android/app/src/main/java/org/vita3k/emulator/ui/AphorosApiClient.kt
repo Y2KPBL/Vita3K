@@ -474,17 +474,45 @@ object AphorosApiClient {
         return prefs.getString("nickname", "Jogador") ?: "Jogador"
     }
 
-    suspend fun createVipPix(userId: String, planType: String = "vip"): JSONObject =
-        createPixPayment(userId, planType)
+        data class VipPixResult(
+        val error: String? = null,
+        val qrCode: String = "",
+        val paymentId: String = ""
+    )
 
-    suspend fun createVipPix(context: Context, planType: String = "vip"): JSONObject =
-        createPixPayment(resolveUserId(context), planType)
+    suspend fun createVipPix(userId: String, planType: String = "vip"): VipPixResult {
+        val res = createPixPayment(userId, planType)
+        val err = res.optString("error", "").takeIf { it.isNotEmpty() }
+        return VipPixResult(
+            error = err,
+            qrCode = res.optString("qrCode", res.optString("qr_code", "")),
+            paymentId = res.optString("paymentId", res.optString("payment_id", ""))
+        )
+    }
 
-    suspend fun checkVipPayment(userId: String, paymentId: String = ""): JSONObject =
-        checkVipStatus(userId, paymentId)
+    suspend fun createVipPix(context: Context, planType: String = "vip"): VipPixResult =
+        createVipPix(resolveUserId(context), planType)
 
-    suspend fun checkVipPayment(context: Context, paymentId: String = ""): JSONObject =
-        checkVipStatus(resolveUserId(context), paymentId)
+    suspend fun checkVipPayment(userId: String, paymentId: String = ""): Boolean {
+        val res = checkVipStatus(userId, paymentId)
+        return res.optBoolean("paid", false) || res.optBoolean("isVip", false)
+    }
+
+    suspend fun checkVipPayment(context: Context, paymentId: String = ""): Boolean =
+        checkVipPayment(resolveUserId(context), paymentId)
+
+    suspend fun deleteVipFeedback(context: Context, feedbackId: String): Boolean {
+        val uid = resolveUserId(context)
+        val payload = JSONObject().put("userId", uid).put("feedbackId", feedbackId)
+        val res = request("/api/vip-feedback/delete", "POST", payload)
+        return res.optInt("_httpCode") in 200..299
+    }
+
+    suspend fun deleteVipFeedback(feedbackId: String): Boolean {
+        val payload = JSONObject().put("feedbackId", feedbackId)
+        val res = request("/api/vip-feedback/delete", "POST", payload)
+        return res.optInt("_httpCode") in 200..299
+    }
 
     suspend fun sendVipFeedback(context: Context, message: String): Boolean {
         val uid = resolveUserId(context)
