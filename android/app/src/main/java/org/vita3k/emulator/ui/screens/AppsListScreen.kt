@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import coil.compose.AsyncImage
@@ -73,6 +74,10 @@ import org.vita3k.emulator.ui.theme.SCRIM_ALPHA
 import org.vita3k.emulator.ui.viewmodel.AppAction
 import org.vita3k.emulator.ui.viewmodel.AppActionGroup
 import androidx.compose.ui.res.pluralStringResource
+import org.vita3k.emulator.ui.AphorosApiClient
+import org.vita3k.emulator.ui.UserProfileData
+import org.vita3k.emulator.ui.components.CetusNicknameWithBadges
+import org.vita3k.emulator.ui.components.DeveloperEdgeTentaclesOverlay
 import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
