@@ -446,6 +446,10 @@ object AphorosApiClient {
         val encoded = URLEncoder.encode(devUserId, "UTF-8")
         val res = request("/api/dev/feedback-inbox?userId=$encoded", "GET")
         val arr = res.optJSONArray("feedbacks") ?: return emptyList()
+            suspend fun sendVipFeedback(context: Context, nickname: String, message: String): Boolean {
+        val uid = resolveUserId(context)
+        return sendVipFeedback(uid, nickname, message).isSuccess
+            }
         val list = mutableListOf<VipFeedbackItem>()
         for (i in 0 until arr.length()) {
             val f = arr.getJSONObject(i)
