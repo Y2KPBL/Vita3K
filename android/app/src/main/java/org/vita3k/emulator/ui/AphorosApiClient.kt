@@ -454,7 +454,8 @@ object AphorosApiClient {
                     id = item.optString("id", ""),
                     nickname = item.optString("nickname", ""),
                     message = item.optString("message", ""),
-                    timestamp = item.optLong("timestamp", 0L)
+                    timestamp = item.optLong("timestamp", 0L),
+                    read = item.optBoolean("read", false)
                 )
             )
         }
@@ -501,5 +502,4 @@ object AphorosApiClient {
 
     suspend fun getVipFeedbacks(context: Context): List<VipFeedbackItem> =
         getDevFeedbackInbox(resolveUserId(context))
-}
 }
