@@ -1,7 +1,5 @@
-package org.vita3k.emulator.ui
+package org.vita3k.emulator.network
 
-import android.content.Context
-import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -11,394 +9,457 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 
-data class UserProfileResponse(
-    val registered: Boolean = false,
-    val nickname: String = "",
-    val isVip: Boolean = false,
-    val error: String? = null
+data class UserProfileData(
+    val userId: String,
+    val nickname: String,
+    val displayName: String,
+    val avatarUrl: String,
+    val wallpaperId: String,
+    val isVip: Boolean,
+    val isSupporter: Boolean,
+    val isDev: Boolean,
+    val unlockedThemes: List<String>,
+    val bronzeTrophies: Int,
+    val silverTrophies: Int,
+    val goldTrophies: Int,
+    val platinumTrophies: Int,
+    val trophyXp: Int,
+    val trophyLevel: Int
 )
 
-data class PixOrderResponse(
-    val paymentId: String = "",
-    val status: String = "",
-    val qrCode: String = "",
-    val qrCodeBase64: String = "",
-    val error: String? = null
+data class ChatGroupData(
+    val groupId: String,
+    val name: String,
+    val isPrivate: Boolean,
+    val category: String,
+    val password: String,
+    val memberCount: Int,
+    val maxMembers: Int,
+    val ownerNickname: String
+)
+data class ChatMessageData(
+    val id: String,
+    val senderId: String,
+    val senderNickname: String,
+    val senderDisplayName: String,
+    val isVip: Boolean,
+    val isSupporter: Boolean,
+    val isDev: Boolean,
+    val trophyLevel: Int,
+    val message: String,
+    val timestamp: Long
 )
 
-data class RankingEntry(
-    val deviceId: String = "",
-    val nickname: String = "",
-    val isVip: Boolean = false,
-    val isMe: Boolean = false,
-    val platinum: Int = 0,
-    val gold: Int = 0,
-    val silver: Int = 0,
-    val bronze: Int = 0,
-    val score: Int = 0
-)
-
-data class ChatMessageItem(
-    val id: String = "",
-    val from: String = "",
-    val to: String = "",
-    val senderNick: String = "",
-    val text: String = "",
-    val timestamp: String = ""
+data class VipFeedbackItem(
+    val id: String,
+    val userId: String,
+    val nickname: String,
+    val message: String,
+    val timestamp: Long,
+    val read: Boolean
 )
 
 object AphorosApiClient {
-    private val BASE_URL = listOf("https://aphorosv-api", "onrender", "com").joinToString(".")
-    private const val API_SECRET = "18902012"
+    private const val BASE_URL = "https://onrender.com"
 
-    fun getDeviceId(context: Context): String {
-        return Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
-            ?: "unknown_device"
+    /**
+     * Calcula o XP total de troféus e converte para o nível (1 a 100).
+     * Bronze = 15 XP | Prata = 30 XP | Ouro = 90 XP | Platina = 300 XP
+     */
+    fun calculateTrophyXp(bronze: Int, silver: Int, gold: Int, platinum: Int): Int {
+        return (bronze * 15) + (silver * 30) + (gold * 90) + (platinum * 300)
     }
 
-    suspend fun fetchUser(context: Context): UserProfileResponse = withContext(Dispatchers.IO) {
+    fun calculateTrophyLevel(xp: Int): Int {
+        if (xp <= 0) return 1
+        val level = 1 + (xp / 300)
+        return level.coerceIn(1, 100)
+    }
+    private suspend fun request(
+        endpoint: String,
+        method: String = "GET",
+        body: JSONObject? = null
+    ): JSONObject = withContext(Dispatchers.IO) {
+        val url = URL("$BASE_URL$endpoint")
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 15000
+            readTimeout = 15000
+            setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+            setRequestProperty("Accept", "application/json")
+            if (body != null) {
+                doOutput = true
+            }
+        }
+
         try {
-            val deviceId = getDeviceId(context)
-            val url = URL("$BASE_URL/api/user/$deviceId")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 45000
-                readTimeout = 45000
-                setRequestProperty("x-api-key", API_SECRET)
+            if (body != null) {
+                OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+                    writer.write(body.toString())
+                    writer.flush()
+                }
             }
 
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val body = BufferedReader(InputStreamReader(stream)).use { it.readText() }
-            val json = JSONObject(body)
-            if (code in 200..299) {
-                UserProfileResponse(
-                    registered = json.optBoolean("registered", false),
-                    nickname = json.optString("nickname", ""),
-                    isVip = json.optBoolean("isVip", false)
+            val responseText = stream?.use {
+                BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText()
+            } ?: "{}"
+
+            val json = try {
+                JSONObject(responseText)
+            } catch (_: Exception) {
+                JSONObject().put("raw", responseText)
+            }
+            json.put("_httpCode", code)
+            json
+        } catch (e: Exception) {
+            JSONObject()
+                .put("error", e.message ?: "Erro de conexão")
+                .put("_httpCode", -1)
+        } finally {
+            conn.disconnect()
+        }
+    }
+    private fun parseUserProfile(json: JSONObject): UserProfileData {
+        val bronze = json.optInt("bronzeTrophies", 0)
+        val silver = json.optInt("silverTrophies", 0)
+        val gold = json.optInt("goldTrophies", 0)
+        val platinum = json.optInt("platinumTrophies", 0)
+        val xp = if (json.has("trophyXp")) {
+            json.optInt("trophyXp", 0)
+        } else {
+            calculateTrophyXp(bronze, silver, gold, platinum)
+        }
+        val level = if (json.has("trophyLevel")) {
+            json.optInt("trophyLevel", 1).coerceIn(1, 100)
+        } else {
+            calculateTrophyLevel(xp)
+        }
+
+        val themesArray = json.optJSONArray("unlockedThemes") ?: JSONArray()
+        val themes = mutableListOf<String>()
+        for (i in 0 until themesArray.length()) {
+            themes.add(themesArray.optString(i))
+        }
+
+        val isDev = json.optBoolean("isDev", false) || json.optBoolean("isDeveloperAccount", false)
+        val isVip = json.optBoolean("isVip", false) || isDev
+        val isSupporter = json.optBoolean("isSupporter", false) || isDev
+
+        return UserProfileData(
+            userId = json.optString("userId", ""),
+            nickname = json.optString("nickname", ""),
+            displayName = json.optString("displayName", json.optString("nickname", "Jogador")),
+            avatarUrl = json.optString("avatarUrl", ""),
+            wallpaperId = json.optString("wallpaperId", "default"),
+            isVip = isVip,
+            isSupporter = isSupporter,
+            isDev = isDev,
+            unlockedThemes = themes,
+            bronzeTrophies = bronze,
+            silverTrophies = silver,
+            goldTrophies = gold,
+            platinumTrophies = platinum,
+            trophyXp = xp,
+            trophyLevel = level
+        )
+    }
+    // --- PERFIL & STATUS (VIP / APOIADOR / DEV) ---
+
+    suspend fun getUserProfile(userId: String): UserProfileData? {
+        val encoded = URLEncoder.encode(userId, "UTF-8")
+        val res = request("/api/profile?userId=$encoded", "GET")
+        if (res.optInt("_httpCode") !in 200..299) return null
+        val userObj = res.optJSONObject("user") ?: res
+        return parseUserProfile(userObj)
+    }
+
+    suspend fun updateUserProfile(
+        userId: String,
+        nickname: String,
+        displayName: String,
+        avatarUrl: String = "",
+        wallpaperId: String = "default"
+    ): Result<UserProfileData> {
+        val payload = JSONObject()
+            .put("userId", userId)
+            .put("nickname", nickname)
+            .put("displayName", displayName)
+            .put("avatarUrl", avatarUrl)
+            .put("wallpaperId", wallpaperId)
+
+        val res = request("/api/profile/update", "POST", payload)
+        return if (res.optInt("_httpCode") in 200..299) {
+            val userObj = res.optJSONObject("user") ?: res
+            Result.success(parseUserProfile(userObj))
+        } else {
+            Result.failure(Exception(res.optString("error", "Falha ao atualizar perfil")))
+        }
+    }
+
+    suspend fun syncTrophies(
+        userId: String,
+        bronze: Int,
+        silver: Int,
+        gold: Int,
+        platinum: Int
+    ): Result<UserProfileData> {
+        val xp = calculateTrophyXp(bronze, silver, gold, platinum)
+        val level = calculateTrophyLevel(xp)
+        val payload = JSONObject()
+            .put("userId", userId)
+            .put("bronzeTrophies", bronze)
+            .put("silverTrophies", silver)
+            .put("goldTrophies", gold)
+            .put("platinumTrophies", platinum)
+            .put("trophyXp", xp)
+            .put("trophyLevel", level)
+
+        val res = request("/api/trophies/sync", "POST", payload)
+        return if (res.optInt("_httpCode") in 200..299) {
+            val userObj = res.optJSONObject("user") ?: res
+            Result.success(parseUserProfile(userObj))
+        } else {
+            Result.failure(Exception(res.optString("error", "Falha ao sincronizar troféus")))
+        }
+    }
+    // --- PAGAMENTOS PIX (VIP & APOIADOR DO DESENVOLVEDOR) ---
+
+    suspend fun createPixPayment(userId: String, planType: String = "vip"): JSONObject {
+        val payload = JSONObject()
+            .put("userId", userId)
+            .put("planType", planType)
+        return request("/api/create-pix", "POST", payload)
+    }
+
+    suspend fun checkVipStatus(userId: String, paymentId: String = ""): JSONObject {
+        val encodedUser = URLEncoder.encode(userId, "UTF-8")
+        val encodedPay = URLEncoder.encode(paymentId, "UTF-8")
+        return request("/api/check-vip?userId=$encodedUser&paymentId=$encodedPay", "GET")
+    }
+
+    // --- RANKING & AMIGOS ---
+
+    suspend fun getLeaderboard(): List<UserProfileData> {
+        val res = request("/api/ranking", "GET")
+        val arr = res.optJSONArray("ranking") ?: return emptyList()
+        val list = mutableListOf<UserProfileData>()
+        for (i in 0 until arr.length()) {
+            list.add(parseUserProfile(arr.getJSONObject(i)))
+        }
+        return list
+    }
+
+    suspend fun addFriendByNickname(userId: String, targetNickname: String): Result<String> {
+        val payload = JSONObject()
+            .put("userId", userId)
+            .put("targetNickname", targetNickname)
+        val res = request("/api/friends/add", "POST", payload)
+        return if (res.optInt("_httpCode") in 200..299) {
+            Result.success(res.optString("message", "Amigo adicionado!"))
+        } else {
+            Result.failure(Exception(res.optString("error", "Usuário não encontrado")))
+        }
+    }
+
+    suspend fun getFriendsList(userId: String): List<UserProfileData> {
+        val encoded = URLEncoder.encode(userId, "UTF-8")
+        val res = request("/api/friends?userId=$encoded", "GET")
+        val arr = res.optJSONArray("friends") ?: return emptyList()
+        val list = mutableListOf<UserProfileData>()
+        for (i in 0 until arr.length()) {
+            list.add(parseUserProfile(arr.getJSONObject(i)))
+        }
+        return list
+    }
+    // --- GRUPOS PRIVADOS (ATÉ 11 MEMBROS, SENHA ÚNICA) & PÚBLICOS (ATÉ 121 MEMBROS, CATEGORIA + MODERAÇÃO) ---
+
+    suspend fun createGroup(
+        ownerId: String,
+        name: String,
+        isPrivate: Boolean,
+        category: String = ""
+    ): Result<ChatGroupData> {
+        val payload = JSONObject()
+            .put("ownerId", ownerId)
+            .put("name", name)
+            .put("isPrivate", isPrivate)
+            .put("category", category)
+
+        val res = request("/api/groups/create", "POST", payload)
+        return if (res.optInt("_httpCode") in 200..299) {
+            val g = res.optJSONObject("group") ?: res
+            Result.success(
+                ChatGroupData(
+                    groupId = g.optString("groupId", ""),
+                    name = g.optString("name", name),
+                    isPrivate = g.optBoolean("isPrivate", isPrivate),
+                    category = g.optString("category", category),
+                    password = g.optString("password", ""),
+                    memberCount = g.optInt("memberCount", 1),
+                    maxMembers = g.optInt("maxMembers", if (isPrivate) 11 else 121),
+                    ownerNickname = g.optString("ownerNickname", "")
                 )
-            } else {
-                UserProfileResponse(error = json.optString("error", "Erro ao consultar perfil"))
-            }
-        } catch (e: Exception) {
-            UserProfileResponse(error = "Servidor iniciando ou sem internet. Tente novamente.")
+            )
+        } else {
+            Result.failure(Exception(res.optString("error", "Erro ao criar grupo")))
         }
     }
 
-    suspend fun registerNickname(context: Context, nickname: String): UserProfileResponse = withContext(Dispatchers.IO) {
-        try {
-            val deviceId = getDeviceId(context)
-            val url = URL("$BASE_URL/api/register-nickname")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 45000
-                readTimeout = 45000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("x-api-key", API_SECRET)
-            }
+    suspend fun joinGroup(
+        userId: String,
+        groupId: String,
+        password: String = ""
+    ): Result<String> {
+        val payload = JSONObject()
+            .put("userId", userId)
+            .put("groupId", groupId)
+            .put("password", password)
 
-            val payload = JSONObject().apply {
-                put("deviceId", deviceId)
-                put("nickname", nickname)
-            }
+        val res = request("/api/groups/join", "POST", payload)
+        return if (res.optInt("_httpCode") in 200..299) {
+            Result.success(res.optString("message", "Entrou no grupo!"))
+        } else {
+            Result.failure(Exception(res.optString("error", "Não foi possível entrar no grupo")))
+        }
+    }
 
-            OutputStreamWriter(conn.outputStream).use { it.write(payload.toString()) }
-
-            val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val body = BufferedReader(InputStreamReader(stream)).use { it.readText() }
-            val json = JSONObject(body)
-            if (code in 200..299 && json.optBoolean("success", false)) {
-                val userObj = json.getJSONObject("user")
-                UserProfileResponse(
-                    registered = true,
-                    nickname = userObj.optString("nickname", nickname),
-                    isVip = userObj.optBoolean("isVip", false)
+    suspend fun getPublicGroups(categoryFilter: String = ""): List<ChatGroupData> {
+        val encodedCat = URLEncoder.encode(categoryFilter, "UTF-8")
+        val res = request("/api/groups/public?category=$encodedCat", "GET")
+        val arr = res.optJSONArray("groups") ?: return emptyList()
+        val list = mutableListOf<ChatGroupData>()
+        for (i in 0 until arr.length()) {
+            val g = arr.getJSONObject(i)
+            list.add(
+                ChatGroupData(
+                    groupId = g.optString("groupId", ""),
+                    name = g.optString("name", ""),
+                    isPrivate = false,
+                    category = g.optString("category", "Geral"),
+                    password = "",
+                    memberCount = g.optInt("memberCount", 1),
+                    maxMembers = g.optInt("maxMembers", 121),
+                    ownerNickname = g.optString("ownerNickname", "")
                 )
-            } else {
-                UserProfileResponse(error = json.optString("error", "Nickname indisponivel"))
-            }
-        } catch (e: Exception) {
-            UserProfileResponse(error = "Servidor iniciando ou sem internet. Tente novamente.")
+            )
         }
+        return list
     }
 
-    suspend fun createVipPix(context: Context, email: String = "jogador@cetusx.app"): PixOrderResponse = withContext(Dispatchers.IO) {
-        try {
-            val deviceId = getDeviceId(context)
-            val url = URL("$BASE_URL/api/create-vip-pix")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 45000
-                readTimeout = 45000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("x-api-key", API_SECRET)
-            }
-
-            val payload = JSONObject().apply {
-                put("deviceId", deviceId)
-                put("email", email)
-            }
-
-            OutputStreamWriter(conn.outputStream).use { it.write(payload.toString()) }
-
-            val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val body = BufferedReader(InputStreamReader(stream)).use { it.readText() }
-            val json = JSONObject(body)
-            if (code in 200..299) {
-                PixOrderResponse(
-                    paymentId = json.optString("paymentId", ""),
-                    status = json.optString("status", ""),
-                    qrCode = json.optString("qrCode", ""),
-                    qrCodeBase64 = json.optString("qrCodeBase64", "")
+    suspend fun getUserGroups(userId: String): List<ChatGroupData> {
+        val encoded = URLEncoder.encode(userId, "UTF-8")
+        val res = request("/api/groups/mine?userId=$encoded", "GET")
+        val arr = res.optJSONArray("groups") ?: return emptyList()
+        val list = mutableListOf<ChatGroupData>()
+        for (i in 0 until arr.length()) {
+            val g = arr.getJSONObject(i)
+            val isPriv = g.optBoolean("isPrivate", false)
+            list.add(
+                ChatGroupData(
+                    groupId = g.optString("groupId", ""),
+                    name = g.optString("name", ""),
+                    isPrivate = isPriv,
+                    category = g.optString("category", ""),
+                    password = g.optString("password", ""),
+                    memberCount = g.optInt("memberCount", 1),
+                    maxMembers = g.optInt("maxMembers", if (isPriv) 11 else 121),
+                    ownerNickname = g.optString("ownerNickname", "")
                 )
-            } else {
-                PixOrderResponse(error = json.optString("error", "Erro ao gerar Pix"))
-            }
-        } catch (e: Exception) {
-            PixOrderResponse(error = "Falha de conexao ao gerar Pix.")
+            )
+        }
+        return list
+    }
+    // --- MENSAGENS (CHAT DIRETO & GRUPOS) ---
+
+    suspend fun sendChatMessage(
+        senderId: String,
+        targetId: String,
+        isGroup: Boolean,
+        message: String
+    ): Result<String> {
+        val payload = JSONObject()
+            .put("senderId", senderId)
+            .put("targetId", targetId)
+            .put("isGroup", isGroup)
+            .put("message", message)
+
+        val res = request("/api/chat/send", "POST", payload)
+        return if (res.optInt("_httpCode") in 200..299) {
+            Result.success("Enviado")
+        } else {
+            Result.failure(Exception(res.optString("error", "Falha ao enviar mensagem")))
         }
     }
 
-    suspend fun checkVipPayment(context: Context, paymentId: String): Boolean = withContext(Dispatchers.IO) {
-        try {
-            val deviceId = getDeviceId(context)
-            val url = URL("$BASE_URL/api/check-vip/$paymentId?deviceId=$deviceId")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 30000
-                readTimeout = 30000
-                setRequestProperty("x-api-key", API_SECRET)
-            }
-
-            if (conn.responseCode in 200..299) {
-                val body = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
-                val json = JSONObject(body)
-                json.optBoolean("approved", false)
-            } else {
-                false
-            }
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    suspend fun addFriend(context: Context, friendNickname: String): Result<String> = withContext(Dispatchers.IO) {
-        try {
-            val deviceId = getDeviceId(context)
-            val url = URL("$BASE_URL/api/social/add-friend")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 30000
-                readTimeout = 30000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("x-api-key", API_SECRET)
-            }
-            val payload = JSONObject().apply {
-                put("deviceId", deviceId)
-                put("friendNickname", friendNickname)
-            }
-            OutputStreamWriter(conn.outputStream).use { it.write(payload.toString()) }
-            val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val body = BufferedReader(InputStreamReader(stream)).use { it.readText() }
-            val json = JSONObject(body)
-            if (code in 200..299 && json.optBoolean("success", false)) {
-                val nick = json.optJSONObject("friend")?.optString("nickname", friendNickname) ?: friendNickname
-                Result.success("Amigo $nick adicionado!")
-            } else {
-                Result.failure(Exception(json.optString("error", "Erro ao adicionar amigo")))
-            }
-        } catch (e: Exception) {
-            Result.failure(Exception("Sem conexao com o servidor"))
-        }
-    }
-
-    suspend fun syncTrophies(context: Context, platinum: Int, gold: Int, silver: Int, bronze: Int): Boolean = withContext(Dispatchers.IO) {
-        try {
-            val deviceId = getDeviceId(context)
-            val url = URL("$BASE_URL/api/social/sync-trophies")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 30000
-                readTimeout = 30000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("x-api-key", API_SECRET)
-            }
-            val payload = JSONObject().apply {
-                put("deviceId", deviceId)
-                put("platinum", platinum)
-                put("gold", gold)
-                put("silver", silver)
-                put("bronze", bronze)
-            }
-            OutputStreamWriter(conn.outputStream).use { it.write(payload.toString()) }
-            conn.responseCode in 200..299
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    suspend fun getRanking(context: Context): List<RankingEntry> = withContext(Dispatchers.IO) {
-        try {
-            val deviceId = getDeviceId(context)
-            val url = URL("$BASE_URL/api/social/ranking/$deviceId")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 30000
-                readTimeout = 30000
-                setRequestProperty("x-api-key", API_SECRET)
-            }
-            if (conn.responseCode !in 200..299) return@withContext emptyList()
-            val body = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
-            val arr = JSONObject(body).optJSONArray("ranking") ?: JSONArray()
-            List(arr.length()) { i ->
-                val o = arr.getJSONObject(i)
-                RankingEntry(
-                    deviceId = o.optString("deviceId", ""),
-                    nickname = o.optString("nickname", "@Jogador"),
-                    isVip = o.optBoolean("isVip", false),
-                    isMe = o.optBoolean("isMe", false),
-                    platinum = o.optInt("platinum", 0),
-                    gold = o.optInt("gold", 0),
-                    silver = o.optInt("silver", 0),
-                    bronze = o.optInt("bronze", 0),
-                    score = o.optInt("score", 0)
+    suspend fun getChatMessages(
+        userId: String,
+        targetId: String,
+        isGroup: Boolean
+    ): List<ChatMessageData> {
+        val uEnc = URLEncoder.encode(userId, "UTF-8")
+        val tEnc = URLEncoder.encode(targetId, "UTF-8")
+        val res = request("/api/chat/messages?userId=$uEnc&targetId=$tEnc&isGroup=$isGroup", "GET")
+        val arr = res.optJSONArray("messages") ?: return emptyList()
+        val list = mutableListOf<ChatMessageData>()
+        for (i in 0 until arr.length()) {
+            val m = arr.getJSONObject(i)
+            val isDev = m.optBoolean("isDev", false)
+            list.add(
+                ChatMessageData(
+                    id = m.optString("id", ""),
+                    senderId = m.optString("senderId", ""),
+                    senderNickname = m.optString("senderNickname", ""),
+                    senderDisplayName = m.optString("senderDisplayName", ""),
+                    isVip = m.optBoolean("isVip", false) || isDev,
+                    isSupporter = m.optBoolean("isSupporter", false) || isDev,
+                    isDev = isDev,
+                    trophyLevel = m.optInt("trophyLevel", 1).coerceIn(1, 100),
+                    message = m.optString("message", ""),
+                    timestamp = m.optLong("timestamp", 0L)
                 )
-            }
-        } catch (e: Exception) {
-            emptyList()
+            )
+        }
+        return list
+    }
+
+    // --- FEEDBACK VIP & INBOX DO DESENVOLVEDOR ---
+
+    suspend fun sendVipFeedback(userId: String, nickname: String, message: String): Result<String> {
+        val payload = JSONObject()
+            .put("userId", userId)
+            .put("nickname", nickname)
+            .put("message", message)
+
+        val res = request("/api/vip-feedback", "POST", payload)
+        return if (res.optInt("_httpCode") in 200..299) {
+            Result.success("Feedback enviado ao desenvolvedor!")
+        } else {
+            Result.failure(Exception(res.optString("error", "Erro ao enviar feedback")))
         }
     }
 
-    suspend fun getChatMessages(context: Context, friendId: String): List<ChatMessageItem> = withContext(Dispatchers.IO) {
-        try {
-            val deviceId = getDeviceId(context)
-            val url = URL("$BASE_URL/api/social/chat/$deviceId/$friendId")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 30000
-                readTimeout = 30000
-                setRequestProperty("x-api-key", API_SECRET)
-            }
-            if (conn.responseCode !in 200..299) return@withContext emptyList()
-            val body = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
-            val arr = JSONObject(body).optJSONArray("messages") ?: JSONArray()
-            List(arr.length()) { i ->
-                val o = arr.getJSONObject(i)
-                ChatMessageItem(
-                    id = o.optString("id", ""),
-                    from = o.optString("from", ""),
-                    to = o.optString("to", ""),
-                    senderNick = o.optString("senderNick", ""),
-                    text = o.optString("text", ""),
-                    timestamp = o.optString("timestamp", "")
-                )
-            }
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
-
-            suspend fun sendChatMessage(context: Context, friendId: String, text: String): Boolean = withContext(Dispatchers.IO) {
-        try {
-            val deviceId = getDeviceId(context)
-            val url = URL("$BASE_URL/api/social/chat/send")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 30000
-                readTimeout = 30000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("x-api-key", API_SECRET)
-            }
-            val payload = JSONObject().apply {
-                put("from", deviceId)
-                put("to", friendId)
-                put("text", text)
-            }
-            OutputStreamWriter(conn.outputStream).use { it.write(payload.toString()) }
-            conn.responseCode in 200..299
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-        data class VipFeedbackItem(
-        val id: String,
-        val nickname: String,
-        val message: String,
-        val timestamp: String
-    )
-
-    suspend fun sendVipFeedback(context: Context, nickname: String, message: String): Boolean = withContext(Dispatchers.IO) {
-        try {
-            val deviceId = getDeviceId(context)
-            val url = URL("$BASE_URL/api/vip/feedback")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 30000
-                readTimeout = 30000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("x-api-key", API_SECRET)
-            }
-            val payload = JSONObject().apply {
-                put("deviceId", deviceId)
-                put("nickname", nickname)
-                put("message", message)
-            }
-            OutputStreamWriter(conn.outputStream).use { it.write(payload.toString()) }
-            conn.responseCode in 200..299
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    suspend fun getVipFeedbacks(): List<VipFeedbackItem> = withContext(Dispatchers.IO) {
-        try {
-            val url = URL("$BASE_URL/api/vip/feedbacks")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 30000
-                readTimeout = 30000
-                setRequestProperty("x-api-key", API_SECRET)
-            }
-            if (conn.responseCode !in 200..299) return@withContext emptyList()
-            val body = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
-            val arr = JSONObject(body).optJSONArray("feedbacks") ?: JSONArray()
-            List(arr.length()) { i ->
-                val obj = arr.getJSONObject(i)
+    suspend fun getDevFeedbackInbox(devUserId: String): List<VipFeedbackItem> {
+        val encoded = URLEncoder.encode(devUserId, "UTF-8")
+        val res = request("/api/dev/feedback-inbox?userId=$encoded", "GET")
+        val arr = res.optJSONArray("feedbacks") ?: return emptyList()
+        val list = mutableListOf<VipFeedbackItem>()
+        for (i in 0 until arr.length()) {
+            val f = arr.getJSONObject(i)
+            list.add(
                 VipFeedbackItem(
-                    id = obj.optString("id", ""),
-                    nickname = obj.optString("nickname", "@JogadorVIP"),
-                    message = obj.optString("message", ""),
-                    timestamp = obj.optString("timestamp", "")
+                    id = f.optString("id", ""),
+                    userId = f.optString("userId", ""),
+                    nickname = f.optString("nickname", ""),
+                    message = f.optString("message", ""),
+                    timestamp = f.optLong("timestamp", 0L),
+                    read = f.optBoolean("read", false)
                 )
-            }
-        } catch (e: Exception) {
-            emptyList()
+            )
         }
-    }
-
-    suspend fun deleteVipFeedback(id: String): Boolean = withContext(Dispatchers.IO) {
-        try {
-            val url = URL("$BASE_URL/api/vip/feedbacks/$id")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "DELETE"
-                connectTimeout = 30000
-                readTimeout = 30000
-                setRequestProperty("x-api-key", API_SECRET)
-            }
-            conn.responseCode in 200..299
-        } catch (e: Exception) {
-            false
-        }
+        return list
     }
 }
