@@ -25,9 +25,8 @@ data class VitaDbHomebrewItem(
     val isCachedOffline: Boolean
 )
 object VitaDbOfflineManager {
-    private const val VITADB_API_URL = "https://rinnegatamante.eu"
-    private const val VITADB_MIRROR_URL = "https://rinnegatamante.it"
-
+    private const val VITADB_JSON_URL = "https://rinnegatamante.eu"
+private const val VITADB_ICON_BASE = "https://rinnegatamante.eu"
     fun getCacheDir(context: Context): File {
         val dir = File(context.filesDir, "vitadb_cache")
         if (!dir.exists()) dir.mkdirs()
