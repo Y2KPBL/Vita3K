@@ -709,7 +709,7 @@ private fun AppsListTitle(appVersion: String) {
     }
 }
 
-@@Composable
+@Composable
 private fun AppsListOverflowMenu(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
