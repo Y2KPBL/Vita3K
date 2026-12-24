@@ -25,8 +25,8 @@ data class VitaDbHomebrewItem(
     val isCachedOffline: Boolean
 )
 object VitaDbOfflineManager {
-    private const val VITADB_JSON_URL = "https://rinnegatamante.eu"
-private const val VITADB_ICON_BASE = "https://rinnegatamante.eu"
+    private const val VITADB_API_URL = "https://rinnegatamante/eu/vitadb/list_hbs_json.php"
+private const val VITADB_MIRROR_URL = "https://rinnegatamante/it/vitadb/list_hbs_json.php"
     fun getCacheDir(context: Context): File {
         val dir = File(context.filesDir, "vitadb_cache")
         if (!dir.exists()) dir.mkdirs()
@@ -103,7 +103,7 @@ private const val VITADB_ICON_BASE = "https://rinnegatamante.eu"
                 val desc = obj.optString("description", "Homebrew / Fan-Port PS Vita")
                 val icon = obj.optString("icon", "")
                 val fullIcon = if (icon.startsWith("http")) icon
-                else if (icon.isNotBlank()) "https://rinnegatamante.it"
+                else if (icon.isNotBlank()) "https://rinnegatamante.it/vitadb/icons/$icon"
                 else ""
 
                 result.add(
