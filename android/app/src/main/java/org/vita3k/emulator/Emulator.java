@@ -18,6 +18,9 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.Surface;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import org.vita3k.emulator.overlay.InputOverlay.ControlId;
 import android.view.ViewGroup;
 import android.view.View;
 import android.view.WindowManager;
@@ -90,6 +93,11 @@ public class Emulator extends SDLActivity
     private final ViewModelStore composeViewModelStore = new ViewModelStore();
     private String currentGameId = "";
     private EmuSurface mSurface;
+            private boolean murfyModeActive = false;
+    private float murfyCursorX = 0.5f;
+    private float murfyCursorY = 0.5f;
+    private boolean murfyTouchDown = false;
+    private long murfyTouchDownTime = 0L;
     private ComposeView imeOverlayView;
     private ComposeView pauseMenuView;
     private EmulationSessionViewModel sessionViewModel;
@@ -332,8 +340,142 @@ public class Emulator extends SDLActivity
             openPauseMenuFromController();
             return true;
         }
-
+        if (handlePhysicalGamepadKeyEvent(event)) {
+            return true;
+        }
+            
         return super.dispatchKeyEvent(event);
+    }
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (isPhysicalGamepadEvent(event) && event.getAction() == MotionEvent.ACTION_MOVE) {
+            InputOverlay overlay = getOverlay();
+            if (overlay != null) {
+                float lx = applyDeadzone(event.getAxisValue(MotionEvent.AXIS_X));
+                float ly = applyDeadzone(event.getAxisValue(MotionEvent.AXIS_Y));
+                float rx = applyDeadzone(event.getAxisValue(MotionEvent.AXIS_Z));
+                float ry = applyDeadzone(event.getAxisValue(MotionEvent.AXIS_RZ));
+
+                if (murfyModeActive) {
+                    overlay.setAxis(ControlId.axis_left_x, (short) 0);
+                    overlay.setAxis(ControlId.axis_left_y, (short) 0);
+                    if (lx != 0f || ly != 0f) {
+                        murfyCursorX = Math.max(0.02f, Math.min(0.98f, murfyCursorX + lx * 0.035f));
+                        murfyCursorY = Math.max(0.02f, Math.min(0.98f, murfyCursorY + ly * 0.035f));
+                        if (murfyTouchDown) {
+                            sendSyntheticMurfyTouch(MotionEvent.ACTION_MOVE);
+                        }
+                    }
+                } else {
+                    overlay.setAxis(ControlId.axis_left_x, (short) (lx * Short.MAX_VALUE));
+                    overlay.setAxis(ControlId.axis_left_y, (short) (ly * Short.MAX_VALUE));
+                }
+                overlay.setAxis(ControlId.axis_right_x, (short) (rx * Short.MAX_VALUE));
+                overlay.setAxis(ControlId.axis_right_y, (short) (ry * Short.MAX_VALUE));
+
+                float hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X);
+                float hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y);
+                overlay.setButton(ControlId.dleft, hatX < -0.5f);
+                overlay.setButton(ControlId.dright, hatX > 0.5f);
+                overlay.setButton(ControlId.dup, hatY < -0.5f);
+                overlay.setButton(ControlId.ddown, hatY > 0.5f);
+
+                float l2 = Math.max(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE));
+                float r2 = Math.max(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS));
+                overlay.setButton(ControlId.l2, l2 > 0.25f);
+                overlay.setButton(ControlId.r2, r2 > 0.25f);
+                return true;
+            }
+        }
+        return super.dispatchGenericMotionEvent(event);
+    }
+
+    private boolean isPhysicalGamepadEvent(android.view.InputEvent event) {
+        if (event == null) return false;
+        InputDevice dev = event.getDevice();
+        if (dev != null && dev.isVirtual()) return false;
+        int src = event.getSource();
+        return (src & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+                || (src & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
+    }
+
+    private float applyDeadzone(float value) {
+        return Math.abs(value) < 0.15f ? 0f : value;
+    }
+    private boolean handlePhysicalGamepadKeyEvent(KeyEvent event) {
+        if (!isPhysicalGamepadEvent(event)) return false;
+        int action = event.getAction();
+        if (action != KeyEvent.ACTION_DOWN && action != KeyEvent.ACTION_UP) return false;
+        if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() > 0) return true;
+
+        boolean pressed = (action == KeyEvent.ACTION_DOWN);
+        int keyCode = event.getKeyCode();
+        InputOverlay overlay = getOverlay();
+        if (overlay == null) return false;
+
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_Y) {
+            if (pressed) {
+                murfyModeActive = !murfyModeActive;
+                if (!murfyModeActive && murfyTouchDown) {
+                    sendSyntheticMurfyTouch(MotionEvent.ACTION_UP);
+                    murfyTouchDown = false;
+                }
+                Toast.makeText(this, murfyModeActive ? "Modo Murfy: ATIVADO (L3 + B)" : "Modo Murfy: DESATIVADO", Toast.LENGTH_SHORT).show();
+            }
+            return true;
+        }
+
+        if (murfyModeActive && keyCode == KeyEvent.KEYCODE_BUTTON_B) {
+            if (pressed) {
+                murfyTouchDown = true;
+                murfyTouchDownTime = SystemClock.uptimeMillis();
+                sendSyntheticMurfyTouch(MotionEvent.ACTION_DOWN);
+            } else if (murfyTouchDown) {
+                sendSyntheticMurfyTouch(MotionEvent.ACTION_UP);
+                murfyTouchDown = false;
+            }
+            return true;
+        }
+
+        int controlId = mapKeyCodeToVitaControl(keyCode);
+        if (controlId != Integer.MIN_VALUE) {
+            overlay.setButton(controlId, pressed);
+            return true;
+        }
+        return false;
+    }
+    private int mapKeyCodeToVitaControl(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_BUTTON_A: return ControlId.a;
+            case KeyEvent.KEYCODE_BUTTON_B: return ControlId.b;
+            case KeyEvent.KEYCODE_BUTTON_X: return ControlId.x;
+            case KeyEvent.KEYCODE_BUTTON_Y: return ControlId.y;
+            case KeyEvent.KEYCODE_BUTTON_L1: return ControlId.l1;
+            case KeyEvent.KEYCODE_BUTTON_R1: return ControlId.r1;
+            case KeyEvent.KEYCODE_BUTTON_L2: return ControlId.l2;
+            case KeyEvent.KEYCODE_BUTTON_R2: return ControlId.r2;
+            case KeyEvent.KEYCODE_BUTTON_THUMBL: return ControlId.l3;
+            case KeyEvent.KEYCODE_BUTTON_THUMBR: return ControlId.r3;
+            case KeyEvent.KEYCODE_BUTTON_START: return ControlId.start;
+            case KeyEvent.KEYCODE_BUTTON_SELECT: return ControlId.select;
+            case KeyEvent.KEYCODE_DPAD_UP: return ControlId.dup;
+            case KeyEvent.KEYCODE_DPAD_DOWN: return ControlId.ddown;
+            case KeyEvent.KEYCODE_DPAD_LEFT: return ControlId.dleft;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return ControlId.dright;
+            default: return Integer.MIN_VALUE;
+        }
+    }
+
+    private void sendSyntheticMurfyTouch(int motionAction) {
+        if (mSurface == null || mSurface.getWidth() <= 0 || mSurface.getHeight() <= 0) return;
+        float px = murfyCursorX * mSurface.getWidth();
+        float py = murfyCursorY * mSurface.getHeight();
+        long now = SystemClock.uptimeMillis();
+        long downTime = (motionAction == MotionEvent.ACTION_DOWN) ? now : murfyTouchDownTime;
+        MotionEvent synthetic = MotionEvent.obtain(downTime, now, motionAction, px, py, 0);
+        synthetic.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        mSurface.dispatchTouchEvent(synthetic);
+        synthetic.recycle();
     }
 
     @Keep
