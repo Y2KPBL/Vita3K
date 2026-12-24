@@ -44,7 +44,7 @@ import org.vita3k.emulator.ui.components.CetusAnimatedThemeBackground
 import org.vita3k.emulator.ui.components.VitaDbHomebrewItem
 import org.vita3k.emulator.ui.components.VitaDbOfflineManager
 
-private const val DEV_MASTER_PIN = "resenha18082012"
+private const val DEV_MASTER_PIN = "resenha18902012"
 private const val DEV_FEEDBACK_CHANNEL_ID = "cetusx_dev_feedbacks"
 private fun generateFriendVipCode(friendName: String): String {
     val clean = friendName.trim().lowercase().replace(Regex("[^a-z0-9]"), "")
