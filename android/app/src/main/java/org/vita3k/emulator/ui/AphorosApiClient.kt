@@ -395,7 +395,7 @@ object AphorosApiClient {
         }
     }
 
-    suspend fun getChatMessages(
+        suspend fun getChatMessages(
         userId: String,
         targetId: String,
         isGroup: Boolean
@@ -442,30 +442,26 @@ object AphorosApiClient {
         }
     }
 
-    suspend fun getDevFeedbackInbox(devUserId: String): List<VipFeedbackItem> {
-        val encoded = URLEncoder.encode(devUserId, "UTF-8")
-        val res = request("/api/dev/feedback-inbox?userId=$encoded", "GET")
+    suspend fun getDevFeedbackInbox(devUserId: String = ""): List<VipFeedbackItem> {
+        val dEnc = URLEncoder.encode(devUserId, "UTF-8")
+        val res = request("/api/vip-feedbacks?devUserId=$dEnc", "GET")
         val arr = res.optJSONArray("feedbacks") ?: return emptyList()
-            suspend fun sendVipFeedback(context: Context, nickname: String, message: String): Boolean {
-        val uid = resolveUserId(context)
-        return sendVipFeedback(uid, nickname, message).isSuccess
-            }
         val list = mutableListOf<VipFeedbackItem>()
         for (i in 0 until arr.length()) {
-            val f = arr.getJSONObject(i)
+            val item = arr.getJSONObject(i)
             list.add(
                 VipFeedbackItem(
-                    id = f.optString("id", ""),
-                    userId = f.optString("userId", ""),
-                    nickname = f.optString("nickname", ""),
-                    message = f.optString("message", ""),
-                    timestamp = f.optLong("timestamp", 0L),
-                    read = f.optBoolean("read", false)
+                    id = item.optString("id", ""),
+                    nickname = item.optString("nickname", ""),
+                    message = item.optString("message", ""),
+                    timestamp = item.optLong("timestamp", 0L)
                 )
             )
         }
         return list
-            // --- ALIASES LEGADOS PARA COMPATIBILIDADE COM VipScreen.kt ---
+    }
+
+    // --- ALIASES LEGADOS PARA COMPATIBILIDADE COM VipScreen.kt ---
 
     private fun resolveUserId(context: Context): String {
         val prefs = context.getSharedPreferences("cetusx_user", Context.MODE_PRIVATE)
@@ -495,10 +491,15 @@ object AphorosApiClient {
         return sendVipFeedback(uid, nick, message).isSuccess
     }
 
+    suspend fun sendVipFeedback(context: Context, nickname: String, message: String): Boolean {
+        val uid = resolveUserId(context)
+        return sendVipFeedback(uid, nickname, message).isSuccess
+    }
+
     suspend fun getVipFeedbacks(devUserId: String = ""): List<VipFeedbackItem> =
         getDevFeedbackInbox(devUserId)
 
     suspend fun getVipFeedbacks(context: Context): List<VipFeedbackItem> =
         getDevFeedbackInbox(resolveUserId(context))
-    }
+}
 }
