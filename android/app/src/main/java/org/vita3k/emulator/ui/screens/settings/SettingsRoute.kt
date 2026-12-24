@@ -61,6 +61,14 @@ import org.vita3k.emulator.ui.CUSTOM_DRIVER_DOWNLOAD_URL
 import org.vita3k.emulator.ui.rememberConnectedGamepads
 import org.vita3k.emulator.ui.theme.ApplyDialogDim
 import org.vita3k.emulator.ui.viewmodel.SettingsViewModel
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 
 private val CUSTOM_DRIVER_MIME_TYPES = arrayOf(
     "application/zip",
@@ -631,6 +639,58 @@ private fun SettingsContentPane(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                 )
             }
+        }
+        if (!isPerApp) {
+            GlobalPerformanceProfilesCard(
+                currentResolutionMultiplier = viewModel.config.resolutionMultiplier,
+                onApplyProfile = { mode, subResolution ->
+                    viewModel.update {
+                        when (mode) {
+                            0 -> {
+                                resolutionMultiplier = subResolution
+                                highAccuracy = false
+                                disableSurfaceSync = true
+                                anisotropicFiltering = 1
+                                screenFilter = "Nearest"
+                                vSync = false
+                                vblankRate = 60
+                                turboMode = true
+                                cpuOpt = true
+                                shaderCache = true
+                                textureCache = true
+                                validationLayer = false
+                                ngsEnable = false
+                            }
+                            1 -> {
+                                resolutionMultiplier = subResolution
+                                highAccuracy = false
+                                disableSurfaceSync = true
+                                anisotropicFiltering = 2
+                                screenFilter = "Bilinear"
+                                vSync = false
+                                vblankRate = 60
+                                turboMode = true
+                                cpuOpt = true
+                                shaderCache = true
+                                textureCache = true
+                                validationLayer = false
+                            }
+                            else -> {
+                                resolutionMultiplier = subResolution
+                                highAccuracy = true
+                                disableSurfaceSync = false
+                                anisotropicFiltering = 4
+                                screenFilter = "Bilinear"
+                                vSync = true
+                                vblankRate = 60
+                                turboMode = false
+                                validationLayer = false
+                            }
+                        }
+                    }
+                    viewModel.save(forceCustomConfig = false) {}
+                }
+            )
         }
 
         SettingsCategoryStrip(
