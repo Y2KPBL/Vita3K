@@ -1,5 +1,5 @@
 package org.vita3k.emulator.ui
-
+import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -461,5 +461,40 @@ object AphorosApiClient {
             )
         }
         return list
+            // --- ALIASES LEGADOS PARA COMPATIBILIDADE COM VipScreen.kt ---
+
+    private fun resolveUserId(context: Context): String {
+        val prefs = context.getSharedPreferences("cetusx_user", Context.MODE_PRIVATE)
+        return prefs.getString("userId", "") ?: ""
+    }
+
+    private fun resolveNickname(context: Context): String {
+        val prefs = context.getSharedPreferences("cetusx_user", Context.MODE_PRIVATE)
+        return prefs.getString("nickname", "Jogador") ?: "Jogador"
+    }
+
+    suspend fun createVipPix(userId: String, planType: String = "vip"): JSONObject =
+        createPixPayment(userId, planType)
+
+    suspend fun createVipPix(context: Context, planType: String = "vip"): JSONObject =
+        createPixPayment(resolveUserId(context), planType)
+
+    suspend fun checkVipPayment(userId: String, paymentId: String = ""): JSONObject =
+        checkVipStatus(userId, paymentId)
+
+    suspend fun checkVipPayment(context: Context, paymentId: String = ""): JSONObject =
+        checkVipStatus(resolveUserId(context), paymentId)
+
+    suspend fun sendVipFeedback(context: Context, message: String): Boolean {
+        val uid = resolveUserId(context)
+        val nick = resolveNickname(context)
+        return sendVipFeedback(uid, nick, message).isSuccess
+    }
+
+    suspend fun getVipFeedbacks(devUserId: String = ""): List<VipFeedbackItem> =
+        getDevFeedbackInbox(devUserId)
+
+    suspend fun getVipFeedbacks(context: Context): List<VipFeedbackItem> =
+        getDevFeedbackInbox(resolveUserId(context))
     }
 }
