@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
@@ -177,53 +178,33 @@ fun AppsListScreen(
                             ) {
                                 Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.apps_list_cd_delete_selected))
                             }
-                                            } else {
+                                                                } else {
                         IconButton(onClick = { showSearchBar = true }) {
                             Icon(Icons.Default.Search, contentDescription = stringResource(R.string.apps_list_cd_search))
                         }
-                        IconButton(onClick = onOpenVip) {
+                        IconButton(onClick = { showFilterSheet = true }) {
+                            Icon(Icons.Default.FilterList, contentDescription = stringResource(R.string.filter_cd_open))
+                        }
+                        IconButton(onClick = onOpenUserManagement) {
                             Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = "VIP",
-                                tint = Color(0xFFFFD700L)
+                                imageVector = Icons.AutoMirrored.Filled.Chat,
+                                contentDescription = "Chat e Comunidade",
                             )
                         }
-                        IconButton(onClick = onOpenSettings) {
-                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_cd_open))
-                        }
-                            IconButton(onClick = { showFilterSheet = true }) {
-                                Icon(Icons.Default.FilterList, contentDescription = stringResource(R.string.filter_cd_open))
+                        AppsListOverflowMenu(
+                            expanded = showOverflowMenu,
+                            onExpandedChange = { showOverflowMenu = it },
+                            onOpenSettings = onOpenSettings,
+                            onOpenVip = onOpenVip,
+                            onUserManagement = onOpenUserManagement,
+                            onRefresh = onRefresh,
+                            onAbout = {
+                                showOverflowMenu = false
+                                showAboutSheet = true
                             }
-                            AppsListOverflowMenu(
-                                expanded = showOverflowMenu,
-                                onExpandedChange = { showOverflowMenu = it },
-                                onRefresh = {
-                                    showOverflowMenu = false
-                                    onRefresh()
-                                },
-                                onTrophyManager = {
-                                    showOverflowMenu = false
-                                    onOpenTrophyManager()
-                                },
-                                onUserManagement = {
-                                    showOverflowMenu = false
-                                    onOpenUserManagement()
-                                },
-                                onWelcomeScreen = {
-                                    showOverflowMenu = false
-                                    onOpenWelcomeScreen()
-                                },
-                                onCheckForUpdates = {
-                                    showOverflowMenu = false
-                                    onCheckForUpdates()
-                                },
-                                onAbout = {
-                                    showOverflowMenu = false
-                                    showAboutSheet = true
-                                }
-                            )
-                        }
+                        )
                     }
+
                 )
             }
         }
@@ -691,16 +672,15 @@ private fun AppsListTitle(appVersion: String) {
     }
 }
 
-@Composable
+@@Composable
 private fun AppsListOverflowMenu(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    onRefresh: () -> Unit,
-    onTrophyManager: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenVip: () -> Unit,
     onUserManagement: () -> Unit,
-    onWelcomeScreen: () -> Unit,
-    onCheckForUpdates: () -> Unit,
-    onAbout: () -> Unit
+    onRefresh: () -> Unit,
+    onAbout: () -> Unit,
 ) {
     Box {
         IconButton(onClick = { onExpandedChange(true) }) {
@@ -714,54 +694,44 @@ private fun AppsListOverflowMenu(
             onDismissRequest = { onExpandedChange(false) }
         ) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.apps_list_cd_refresh)) },
+                text = { Text(stringResource(R.string.settings_cd_open)) },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Default.Refresh,
+                        imageVector = Icons.Default.Settings,
                         contentDescription = null
                     )
                 },
-                onClick = onRefresh
+                onClick = {
+                    onExpandedChange(false)
+                    onOpenSettings()
+                }
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.apps_list_menu_trophies)) },
+                text = { Text("VIP") },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = null
+                        imageVector = Icons.Default.Star,
+                        contentDescription = null,
+                        tint = Color(0xFFFFD700)
                     )
                 },
-                onClick = onTrophyManager
+                onClick = {
+                    onExpandedChange(false)
+                    onOpenVip()
+                }
             )
             DropdownMenuItem(
-                                text = { Text("Conta do Usuário") },
+                text = { Text("Perfil de Usuário") },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = null
                     )
                 },
-                onClick = onUserManagement
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.apps_list_menu_welcome)) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null
-                    )
-                },
-                onClick = onWelcomeScreen
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.apps_list_menu_check_updates)) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.SystemUpdate,
-                        contentDescription = null
-                    )
-                },
-                onClick = onCheckForUpdates
+                onClick = {
+                    onExpandedChange(false)
+                    onUserManagement()
+                }
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.apps_list_menu_about)) },
@@ -772,6 +742,19 @@ private fun AppsListOverflowMenu(
                     )
                 },
                 onClick = onAbout
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.apps_list_cd_refresh)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = null
+                    )
+                },
+                onClick = {
+                    onExpandedChange(false)
+                    onRefresh()
+                }
             )
         }
     }
