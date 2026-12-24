@@ -111,7 +111,8 @@ public final class InputOverlay extends SurfaceView implements OnTouchListener
     setWillNotDraw(false);
 
     // Request focus for the overlay so it has priority on presses.
-    requestFocus();
+            setFocusable(false);
+        setFocusableInTouchMode(false);
 
     applyResolvedState(OverlayStore.loadGlobalState(getContext()), false);
 
@@ -931,7 +932,8 @@ public final class InputOverlay extends SurfaceView implements OnTouchListener
 
   private void updateVirtualControllerState()
   {
-    boolean shouldAttach = mAllowVirtualController && mOverlayMask != 0 && getWindowToken() != null;
+            boolean hasPhysical = org.vita3k.emulator.InputDeviceUtils.hasPhysicalGamepadConnected();
+        boolean shouldAttach = ((mAllowVirtualController && mOverlayMask != 0) || hasPhysical) && getWindowToken() != null;
     if (shouldAttach == mControllerAttached)
       return;
 
