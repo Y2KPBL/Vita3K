@@ -61,12 +61,6 @@ import org.vita3k.emulator.ui.CUSTOM_DRIVER_DOWNLOAD_URL
 import org.vita3k.emulator.ui.rememberConnectedGamepads
 import org.vita3k.emulator.ui.theme.ApplyDialogDim
 import org.vita3k.emulator.ui.viewmodel.SettingsViewModel
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -883,6 +877,85 @@ private fun SettingsUnsavedChangesDialog(
                     }
                     TextButton(onClick = onSaveAndExit, enabled = !saving) {
                         Text(stringResource(R.string.settings_save_and_exit))
+                    }
+                }
+            }
+        }
+    }
+}
+@Composable
+private fun GlobalPerformanceProfilesCard(
+    currentResolutionMultiplier: Float,
+    onApplyProfile: (mode: Int, subResolution: Float) -> Unit
+) {
+    val profiles = listOf(
+        Triple(0, "Desempenho Máximo", listOf(0.50f to "0.50x (Ultra FPS)", 0.75f to "0.75x (Equilibrado)")),
+        Triple(1, "Desempenho Médio", listOf(1.00f to "1.0x (Nativo Vita)", 1.25f to "1.25x (Nitidez Leve)")),
+        Triple(2, "Desempenho Normal", listOf(1.50f to "1.5x (HD+)", 2.00f to "2.0x (Full HD)"))
+    )
+
+    val activeMode = when {
+        currentResolutionMultiplier <= 0.80f -> 0
+        currentResolutionMultiplier <= 1.30f -> 1
+        else -> 2
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Perfis Globais de Desempenho",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            profiles.forEach { (modeIndex, title, subOptions) ->
+                val isSelected = activeMode == modeIndex
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (isSelected) {
+                        FilledTonalButton(
+                            onClick = { onApplyProfile(modeIndex, subOptions.first().first) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(title)
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            subOptions.forEach { (resValue, resLabel) ->
+                                val isSubSelected = kotlin.math.abs(currentResolutionMultiplier - resValue) < 0.05f
+                                if (isSubSelected) {
+                                    FilledTonalButton(
+                                        onClick = { onApplyProfile(modeIndex, resValue) },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(resLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                } else {
+                                    OutlinedButton(
+                                        onClick = { onApplyProfile(modeIndex, resValue) },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(resLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { onApplyProfile(modeIndex, subOptions.first().first) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(title)
+                        }
                     }
                 }
             }
