@@ -349,7 +349,7 @@ public class Emulator extends SDLActivity
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
         if (isPhysicalGamepadEvent(event) && event.getAction() == MotionEvent.ACTION_MOVE) {
-            InputOverlay overlay = getOverlay();
+            InputmOverlay overlay = getOverlay();
             if (overlay != null) {
                 float lx = applyDeadzone(event.getAxisValue(MotionEvent.AXIS_X));
                 float ly = applyDeadzone(event.getAxisValue(MotionEvent.AXIS_Y));
@@ -410,7 +410,7 @@ public class Emulator extends SDLActivity
 
         boolean pressed = (action == KeyEvent.ACTION_DOWN);
         int keyCode = event.getKeyCode();
-        InputOverlay overlay = getOverlay();
+        InputmOverlay overlay = getOverlay();
         if (overlay == null) return false;
 
         if (keyCode == KeyEvent.KEYCODE_BUTTON_Y) {
