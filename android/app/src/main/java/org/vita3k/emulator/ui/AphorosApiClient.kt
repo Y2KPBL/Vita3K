@@ -62,7 +62,7 @@ data class VipFeedbackItem(
 )
 
 object AphorosApiClient {
-    private const val BASE_URL = "https://onrender.com"
+    private const val BASE_URL = "https://aphorosv-api.onrender.com"
 
     /**
      * Calcula o XP total de troféus e converte para o nível (1 a 100).
