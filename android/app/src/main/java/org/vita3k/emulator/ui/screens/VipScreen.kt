@@ -31,6 +31,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.vita3k.emulator.ui.AphorosApiClient
 import java.security.MessageDigest
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import org.vita3k.emulator.ui.components.CETUS_ANIMATED_THEMES
+import org.vita3k.emulator.ui.components.CetusAnimatedThemeBackground
+import org.vita3k.emulator.ui.components.VitaDbHomebrewItem
+import org.vita3k.emulator.ui.components.VitaDbOfflineManager
 
 private const val DEV_MASTER_PIN = "resenha18902012"
 private const val DEV_FEEDBACK_CHANNEL_ID = "cetusx_dev_feedbacks"
@@ -96,6 +105,20 @@ fun VipScreen(onBack: () -> Unit) {
 
     var titleTapCount by remember { mutableIntStateOf(0) }
     var showDevPinDialog by remember { mutableStateOf(false) }
+        var isSupporter by remember { mutableStateOf(prefs.getBoolean("is_supporter", false) || isDevMode) }
+    var selectedThemeId by remember { mutableStateOf(prefs.getString("selected_theme_id", "default") ?: "default") }
+    var vitaDbItems by remember { mutableStateOf<List<VitaDbHomebrewItem>>(emptyList()) }
+    var isLoadingVitaDb by remember { mutableStateOf(false) }
+    var downloadingItemId by remember { mutableStateOf("") }
+    var downloadProgress by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(isVip, isSupporter, isDevMode) {
+        if (isVip || isSupporter || isDevMode) {
+            isLoadingVitaDb = true
+            vitaDbItems = VitaDbOfflineManager.fetchCatalog(context)
+            isLoadingVitaDb = false
+        }
+    }
     var devPinInput by remember { mutableStateOf("") }
     var isDevMode by remember { mutableStateOf(prefs.getBoolean("is_dev_mode", false)) }
     var friendNameInput by remember { mutableStateOf("") }
@@ -184,7 +207,12 @@ fun VipScreen(onBack: () -> Unit) {
         )
     }
 
-    Scaffold(
+            Box(modifier = Modifier.fillMaxSize()) {
+        CetusAnimatedThemeBackground(themeId = selectedThemeId)
+
+        Scaffold(
+            containerColor = if (selectedThemeId == "default") MaterialTheme.colorScheme.background else Color.Transparent,
+            
         topBar = {
             TopAppBar(
                 title = {
@@ -551,4 +579,181 @@ fun VipScreen(onBack: () -> Unit) {
     }
 }
 
+            // Card: Temas Animados Puramente Visuais (5 VIP + 2 Apoiador)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Temas Animados CetusX (Visuais)",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "5 temas exclusivos para VIPs e 2 temas especiais para Apoiadores do Desenvolvedor.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+
+                    OutlinedButton(
+                        onClick = {
+                            selectedThemeId = "default"
+                            prefs.edit().putString("selected_theme_id", "default").apply()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (selectedThemeId == "default") "✓ Tema Padrão (Ativo)" else "Usar Tema Padrão")
+                    }
+
+                    CETUS_ANIMATED_THEMES.forEach { theme ->
+                        val unlocked = when (theme.requiredTier) {
+                            "supporter" -> isSupporter || isDevMode
+                            else -> isVip || isSupporter || isDevMode
+                        }
+                        val isActive = selectedThemeId == theme.id
+                        val badgeLabel = if (theme.requiredTier == "supporter") "[APOIADOR]" else "[VIP]"
+
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    if (unlocked) {
+                                        selectedThemeId = theme.id
+                                        prefs.edit().putString("selected_theme_id", theme.id).apply()
+                                        Toast.makeText(context, "Tema '${theme.title}' aplicado!", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        val req = if (theme.requiredTier == "supporter") "Apoiador do Desenvolvedor" else "VIP"
+                                        Toast.makeText(context, "Exclusivo para $req.", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                            else MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("$badgeLabel ${theme.title}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(theme.subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Text(
+                                    text = when {
+                                        isActive -> "Ativo"
+                                        unlocked -> "Aplicar"
+                                        else -> "Bloqueado"
+                                    },
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            // Card: VitaDB em 1 Clique + Cache Offline Automático
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "VitaDB Homebrews (1 Clique + Offline)",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Instale homebrews e fan-ports com 1 toque. Após baixados, ficam salvos offline no aparelho.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+
+                    if (!(isVip || isSupporter || isDevMode)) {
+                        Text(
+                            text = "Ative o VIP ou Apoie o Desenvolvedor para liberar o instalador VitaDB.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else if (isLoadingVitaDb) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    } else if (vitaDbItems.isEmpty()) {
+                        Text(
+                            text = "Nenhum item carregado. Conecte-se uma vez para sincronizar o catálogo offline.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    } else {
+                        vitaDbItems.take(25).forEach { item ->
+                            val isDownloadingThis = downloadingItemId == item.id
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(item.name, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            Text("Por ${item.author}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        Button(
+                                            enabled = downloadingItemId.isEmpty(),
+                                            onClick = {
+                                                downloadingItemId = item.id
+                                                downloadProgress = 0f
+                                                scope.launch {
+                                                    val res = VitaDbOfflineManager.downloadOrGetOfflineVpk(
+                                                        context = context,
+                                                        item = item,
+                                                        onProgress = { downloadProgress = it }
+                                                    )
+                                                    downloadingItemId = ""
+                                                    res.onSuccess { vpkFile ->
+                                                        vitaDbItems = VitaDbOfflineManager.fetchCatalog(context)
+                                                        VitaDbOfflineManager.installVpkFile(context, vpkFile)
+                                                            .onFailure { msg ->
+                                                                Toast.makeText(context, msg.message, Toast.LENGTH_LONG).show()
+                                                            }
+                                                    }.onFailure { err ->
+                                                        Toast.makeText(context, err.message, Toast.LENGTH_LONG).show()
+                                                    }
+                                                }
+                                            }
+                                        ) {
+                                            Text(
+                                                text = if (item.isCachedOffline) "Instalar (Offline)" else "Baixar & Instalar",
+                                                fontSize = 11.sp
+                                            )
+                                        }
+                                    }
+                                    if (isDownloadingThis) {
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        LinearProgressIndicator(
+                                            progress = { downloadProgress },
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    }
+}
 
