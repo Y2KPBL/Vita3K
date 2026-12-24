@@ -1,6 +1,9 @@
 package org.vita3k.emulator;
 
 import android.content.Context;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.res.AssetFileDescriptor;
@@ -204,7 +207,9 @@ public class Emulator extends SDLActivity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
         super.onCreate(savedInstanceState);
+            cleanTemporaryRuntimeCache(resolveCurrentTitleId(getIntent()))
         if (!ensureNativeSessionInitialized()) {
             finish();
             return;
@@ -271,6 +276,7 @@ public class Emulator extends SDLActivity
 
     @Override
     protected void onDestroy() {
+                    cleanTemporaryRuntimeCache("");
         if (inputManager != null) {
             inputManager.unregisterInputDeviceListener(this);
         }
@@ -1212,6 +1218,7 @@ public class Emulator extends SDLActivity
         final String[] args = intent != null ? intent.getStringArrayExtra(APP_RESTART_PARAMETERS) : null;
         if (args != null && args.length > 0) {
             final String titleId = resolveCurrentTitleId(intent);
+                         cleanTemporaryRuntimeCache(titleId);
             final String selfPath = extractSelfPath(args);
             requestNativeRelaunch(titleId, selfPath, extractGuestArgs(args), !selfPath.isEmpty());
             return;
@@ -1219,6 +1226,7 @@ public class Emulator extends SDLActivity
 
         final String titleId = resolveCurrentTitleId(intent);
         if (!titleId.isEmpty()) {
+                         cleanTemporaryRuntimeCache(titleId);
             requestNativeRelaunch(titleId, "", new String[0], false);
         }
     }
@@ -1234,7 +1242,68 @@ public class Emulator extends SDLActivity
             Log.e(TAG, "Failed to request native relaunch", error);
         }
     }
+    private void cleanTemporaryRuntimeCache(String nextTitleId) {
+        try {
+            if (nextTitleId != null && !nextTitleId.isEmpty() && nextTitleId.equals(currentGameId)) {
+                return;
+            }
 
+            File androidCache = getCacheDir();
+            if (androidCache != null && androidCache.exists()) {
+                deleteTempDirectoryContents(androidCache);
+            }
+
+            String storageRoot = AppStorage.INSTANCE.storageRootPath(this);
+            if (storageRoot == null || storageRoot.isEmpty()) {
+                return;
+            }
+
+            File rootDir = new File(storageRoot);
+            String[] tempDirs = new String[] { "cache", "shaderlog", "data/shader_cache" };
+            for (String relativePath : tempDirs) {
+                File dir = new File(rootDir, relativePath);
+                if (dir.exists() && dir.isDirectory()) {
+                    deleteTempDirectoryContents(dir);
+                }
+            }
+        } catch (Throwable error) {
+            Log.w(TAG, "Temporary runtime cache cleanup skipped", error);
+        }
+    }
+
+    private void deleteTempDirectoryContents(File dir) {
+        if (dir == null || !dir.exists() || !dir.isDirectory()) {
+            return;
+        }
+        String normalizedPath = dir.getAbsolutePath().replace('\\', '/').toLowerCase();
+        if (normalizedPath.contains("/ux0/user")
+                || normalizedPath.contains("/savedata")
+                || normalizedPath.contains("/ux0/app")
+                || normalizedPath.contains("/ux0/addcont")) {
+            return;
+        }
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return;
+        }
+        for (File child : children) {
+            String childPath = child.getAbsolutePath().replace('\\', '/').toLowerCase();
+            if (childPath.contains("/ux0/user")
+                    || childPath.contains("/savedata")
+                    || childPath.contains("/ux0/app")
+                    || childPath.contains("/ux0/addcont")
+                    || childPath.endsWith("config.yml")) {
+                continue;
+            }
+            if (child.isDirectory()) {
+                deleteTempDirectoryContents(child);
+                child.delete();
+            } else {
+                child.delete();
+            }
+        }
+    }
+        
     private String extractSelfPath(String[] args) {
         if (args == null) {
             return "";
