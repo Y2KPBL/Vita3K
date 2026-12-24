@@ -1,4 +1,4 @@
-package org.vita3k.emulator.network
+package org.vita3k.emulator.ui
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
