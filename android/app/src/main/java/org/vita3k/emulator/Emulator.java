@@ -215,9 +215,9 @@ public class Emulator extends SDLActivity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         super.onCreate(savedInstanceState);
-            cleanTemporaryRuntimeCache(resolveCurrentTitleId(getIntent()))
+            cleanTemporaryRuntimeCache(resolveCurrentTitleId(getIntent()));
         if (!ensureNativeSessionInitialized()) {
             finish();
             return;
