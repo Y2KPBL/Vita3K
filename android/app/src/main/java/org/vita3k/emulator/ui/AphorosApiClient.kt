@@ -457,9 +457,10 @@ object AphorosApiClient {
   message = item.optString("message", ""),
    timestamp = item.optLong("timestamp", 0L),
    read = item.optBoolean("read", false)
-   )
-        }
-        return list
+               )
+        )
+    }
+    return list
     }
 
     // --- ALIASES LEGADOS PARA COMPATIBILIDADE COM VipScreen.kt ---
