@@ -25,7 +25,8 @@ data class VitaDbHomebrewItem(
     val isCachedOffline: Boolean
 )
 object VitaDbOfflineManager {
-    private const val VITADB_API_URL = "https://rinnegatamante.it"
+    private const val VITADB_API_URL = "https://rinnegatamante.eu"
+    private const val VITADB_MIRROR_URL = "https://rinnegatamante.it"
 
     fun getCacheDir(context: Context): File {
         val dir = File(context.filesDir, "vitadb_cache")
@@ -42,28 +43,40 @@ object VitaDbOfflineManager {
         val file = getCachedVpkFile(context, homebrewId)
         return file.exists() && file.length() > 1024L
     }
+
+    private fun downloadJsonFromUrl(urlStr: String): String {
+        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            instanceFollowRedirects = true
+            connectTimeout = 15000
+            readTimeout = 15000
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Android; CetusX)")
+            setRequestProperty("Accept", "application/json, text/plain, */*")
+        }
+        return try {
+            if (conn.responseCode in 200..299) {
+                conn.inputStream.use {
+                    BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText()
+                }
+            } else ""
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     suspend fun fetchCatalog(context: Context): List<VitaDbHomebrewItem> = withContext(Dispatchers.IO) {
         val cacheIndexFile = File(getCacheDir(context), "catalog_index.json")
         var rawJson = ""
 
         try {
-            val conn = (URL(VITADB_API_URL).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 10000
-                readTimeout = 10000
-                setRequestProperty("Accept", "application/json")
+            rawJson = downloadJsonFromUrl(VITADB_API_URL)
+            if (rawJson.isBlank() || !rawJson.trimStart().startsWith("[")) {
+                rawJson = downloadJsonFromUrl(VITADB_MIRROR_URL)
             }
-            if (conn.responseCode in 200..299) {
-                rawJson = conn.inputStream.use {
-                    BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText()
-                }
-                if (rawJson.isNotBlank()) {
-                    cacheIndexFile.writeText(rawJson)
-                }
+            if (rawJson.trimStart().startsWith("[")) {
+                cacheIndexFile.writeText(rawJson)
             }
-            conn.disconnect()
         } catch (_: Exception) {
-            // Sem internet: lê automaticamente o índice salvo no cache offline
             if (cacheIndexFile.exists()) {
                 rawJson = cacheIndexFile.readText()
             }
