@@ -21,6 +21,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -548,7 +550,7 @@ fun VipScreen(onBack: () -> Unit) {
                                     feedbackText = ""
                                     Toast.makeText(context, "Ideia enviada para o desenvolvedor!", Toast.LENGTH_LONG).show()
                                     if (isDevMode) {
-                                        devFeedbacks = AphorosApiClient.getVipFeedbacks()
+                                        devFeedbacks = AphorosApiClient.getVipFeedbacks(context)
                                     }
                                 } else {
                                     Toast.makeText(context, "Erro ao enviar. Verifique sua internet.", Toast.LENGTH_SHORT).show()
