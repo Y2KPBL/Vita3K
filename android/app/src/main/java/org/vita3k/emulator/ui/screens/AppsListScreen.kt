@@ -124,6 +124,7 @@ fun AppsListScreen(
     onOpenCustomConfig: (AppInfo) -> Unit = {},
     onCreateAppShortcut: (AppInfo) -> Unit = {}
 ) {
+    val context = LocalContext.current
     var showSearchBar by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
@@ -133,87 +134,114 @@ fun AppsListScreen(
     var pendingAction by remember { mutableStateOf<AppAction?>(null) }
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = {
-            FloatingActionButton(onClick = onInstallClick) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.apps_list_cd_install))
-            }
-        },
-        topBar = {
-            if (showSearchBar) {
-                SearchBar(
-                    query = searchQuery,
-                    onQueryChange = onSearchChanged,
-                    onClose = {
-                        showSearchBar = false
-                        onSearchChanged("")
-                    }
-                )
-            } else {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    title = {
-                        if (selectionMode) {
-                            Text(pluralStringResource(R.plurals.apps_list_n_selected, selectedAppIds.size, selectedAppIds.size))
-                        } else {
-                            AppsListTitle(appVersion = appVersion)
-                        }
-                    },
-                    navigationIcon = {
-                        if (selectionMode) {
-                            IconButton(onClick = { onSetSelectionMode(false) }) {
-                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.apps_list_cd_exit_selection))
-                            }
-                        }
-                    },
-                    actions = {
-                        if (selectionMode) {
-                            IconButton(onClick = onSelectAllVisible) {
-                                Icon(Icons.Default.Check, contentDescription = stringResource(R.string.apps_list_cd_select_all))
-                            }
-                            IconButton(
-                                enabled = selectedAppIds.isNotEmpty(),
-                                onClick = { showBatchDeleteConfirm = true }
-                            ) {
-                                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.apps_list_cd_delete_selected))
-                            }
-                                                                } else {
-                        IconButton(onClick = { showSearchBar = true }) {
-                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.apps_list_cd_search))
-                        }
-                        IconButton(onClick = { showFilterSheet = true }) {
-                            Icon(Icons.Default.FilterList, contentDescription = stringResource(R.string.filter_cd_open))
-                        }
-                        IconButton(onClick = onOpenUserManagement) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Chat,
-                                contentDescription = "Chat e Comunidade",
-                            )
-                        }
-                        AppsListOverflowMenu(
-                            expanded = showOverflowMenu,
-                            onExpandedChange = { showOverflowMenu = it },
-                            onOpenSettings = onOpenSettings,
-                            onOpenVip = onOpenVip,
-                            onUserManagement = onOpenUserManagement,
-                            onRefresh = onRefresh,
-                            onAbout = {
-                                showOverflowMenu = false
-                                showAboutSheet = true
-                            }
-                        )
-                    }
-
-                )
-            }
+    var activeUserProfile by remember { mutableStateOf<UserProfileData?>(null) }
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("cetusx_profile", Context.MODE_PRIVATE)
+        val savedUserId = prefs.getString("userId", "") ?: ""
+        if (savedUserId.isNotBlank()) {
+            activeUserProfile = AphorosApiClient.getUserProfile(savedUserId)
         }
-    ) { padding ->
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            floatingActionButton = {
+                FloatingActionButton(onClick = onInstallClick) {
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.apps_list_cd_install))
+                }
+            },
+            topBar = {
+                if (showSearchBar) {
+                    SearchBar(
+                        query = searchQuery,
+                        onQueryChange = onSearchChanged,
+                        onClose = {
+                            showSearchBar = false
+                            onSearchChanged("")
+                        }
+                    )
+                } else {
+                    TopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            titleContentColor = MaterialTheme.colorScheme.onSurface,
+                            actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                        title = {
+                            if (selectionMode) {
+                                Text(pluralStringResource(R.plurals.apps_list_n_selected, selectedAppIds.size, selectedAppIds.size))
+                            } else {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    AppsListTitle(appVersion = appVersion)
+                                    activeUserProfile?.let { profile ->
+                                        if (profile.nickname.isNotBlank()) {
+                                            CetusNicknameWithBadges(
+                                                nickname = profile.nickname,
+                                                isVip = profile.isVip,
+                                                isSupporter = profile.isSupporter,
+                                                isDev = profile.isDev,
+                                                trophyLevel = profile.trophyLevel,
+                                                fontSize = 12.sp
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        navigationIcon = {
+                            if (selectionMode) {
+                                IconButton(onClick = { onSetSelectionMode(false) }) {
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.apps_list_cd_exit_selection))
+                                }
+                            }
+                        },
+                        actions = {
+                            if (selectionMode) {
+                                IconButton(onClick = onSelectAllVisible) {
+                                    Icon(Icons.Default.Check, contentDescription = stringResource(R.string.apps_list_cd_select_all))
+                                }
+                                IconButton(
+                                    enabled = selectedAppIds.isNotEmpty(),
+                                    onClick = { showBatchDeleteConfirm = true }
+                                ) {
+                                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.apps_list_cd_delete_selected))
+                                }
+                            } else {
+                                IconButton(onClick = { showSearchBar = true }) {
+                                    Icon(Icons.Default.Search, contentDescription = stringResource(R.string.apps_list_cd_search))
+                                }
+                                IconButton(onClick = { showFilterSheet = true }) {
+                                    Icon(Icons.Default.FilterList, contentDescription = stringResource(R.string.filter_cd_open))
+                                }
+                                IconButton(onClick = onOpenUserManagement) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Chat,
+                                        contentDescription = "Chat e Comunidade"
+                                    )
+                                }
+                                AppsListOverflowMenu(
+                                    expanded = showOverflowMenu,
+                                    onExpandedChange = { showOverflowMenu = it },
+                                    onOpenSettings = onOpenSettings,
+                                    onOpenVip = onOpenVip,
+                                    onUserManagement = onOpenUserManagement,
+                                    onRefresh = onRefresh,
+                                    onAbout = {
+                                        showOverflowMenu = false
+                                        showAboutSheet = true
+                                    }
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+        ) { padding ->
         when {
             loading && apps.isEmpty() -> {
                 Box(
@@ -295,6 +323,10 @@ fun AppsListScreen(
                 }
             }
         }
+    }
+                DeveloperEdgeTentaclesOverlay(
+            isDev = activeUserProfile?.isDev == true
+        )
     }
 
     if (showFilterSheet) {
