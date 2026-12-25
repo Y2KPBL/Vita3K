@@ -140,8 +140,8 @@ fun AppsListScreen(
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
     fun refreshProfileAndTheme() {
-        val prefs = context.getSharedPreferences("cetus_profile", Context.MODE_PRIVATE)
-        activeThemeId = prefs.getString("activeTheme", "none") ?: "none"
+    val vipPrefs = context.getSharedPreferences("aphoros_vip", Context.MODE_PRIVATE)
+    activeThemeId = vipPrefs.getString("selected_theme_id", "default") ?: "default"
     }
 
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
@@ -163,7 +163,7 @@ fun AppsListScreen(
         }
     }
 
-    val hasAnimatedTheme = activeThemeId != "none" && activeThemeId.isNotBlank()
+    val hasAnimatedTheme = activeThemeId != "default" && activeThemeId != "none" && activeThemeId.isNotBlank()
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (hasAnimatedTheme) {
