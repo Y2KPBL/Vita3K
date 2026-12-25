@@ -23,12 +23,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.vita3k.emulator.ui.components.AphorosApiClient
+import org.vita3k.emulator.ui.AphorosApiClient
 import org.vita3k.emulator.ui.components.CETUS_ANIMATED_THEMES
 import org.vita3k.emulator.ui.components.CetusAnimatedThemeBackground
 import org.vita3k.emulator.ui.components.VitaDbHomebrewItem
 import org.vita3k.emulator.ui.components.VitaDbOfflineManager
-import org.vita3k.emulator.ui.components.VipFeedbackItem
+import org.vita3k.emulator.ui.VipFeedbackItem
 
 private const val DEV_MASTER_PIN = "280310"
 private const val DEV_FEEDBACK_CHANNEL_ID = "cetusx_vip_inbox"
