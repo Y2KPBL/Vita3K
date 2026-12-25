@@ -7,17 +7,17 @@ data class CetusThemeOption(
     val id: String,
     val title: String,
     val subtitle: String,
-    val requiredTier: String // "vip" ou "supporter"
+    val requiredTier: String
 )
 
 val CETUS_ANIMATED_THEMES = listOf(
-    CetusThemeOption("theme_vip_sharks", "Cardume nas Profundezas", "Tubarões deslizando sob raios de luz no oceano", "vip"),
-    CetusThemeOption("theme_vip_orcas", "Ataque da Orca", "Salto rápido de orca no mar escuro", "vip"),
-    CetusThemeOption("theme_vip_kraken", "O Kraken Abissal", "Tentáculos colossais emergindo nas profundezas", "vip"),
-    CetusThemeOption("theme_vip_sperm_whale", "Cachalote vs. Lula-Gigante", "Duelo abissal no fundo do oceano", "vip"),
-    CetusThemeOption("theme_vip_whaler", "O Baleeiro e Cetus", "Barco de madeira e arpão no mar revolto", "vip"),
-    CetusThemeOption("theme_supporter_castaway_m", "Náufrago na Ilha", "Exclusivo Apoiador • Avião em chamas no mar", "supporter"),
-    CetusThemeOption("theme_supporter_castaway_f", "Náufraga na Ilha", "Exclusivo Apoiador • Avião em chamas no mar", "supporter")
+    CetusThemeOption("theme_vip_sharks", "Cavaleiro de Hallownest", "O Cavaleiro solitário cercado por sombras e partículas", "vip"),
+    CetusThemeOption("theme_vip_orcas", "Chama da Profecia", "Silhuetas dos heróis diante da fonte azul brilhante", "vip"),
+    CetusThemeOption("theme_vip_kraken", "Felino Cósmico", "Gato envolto em névoa roxa estrelada e brilho místico", "vip"),
+    CetusThemeOption("theme_vip_sperm_whale", "Matriz Retrô", "Padrão minimalista de pixels dinâmicos em preto e branco", "vip"),
+    CetusThemeOption("theme_vip_whaler", "Relíquia Sombria", "Crânio estilizado cercado por mãos e geometria obscura", "vip"),
+    CetusThemeOption("theme_supporter_castaway_m", "Lírios do Crepúsculo", "Exclusivo Apoiador • Lírios-aranha iluminados em P&B", "supporter"),
+    CetusThemeOption("theme_supporter_castaway_f", "Horizonte Celeste", "Exclusivo Apoiador • Paisagem atmosférica em azul profundo", "supporter")
 )
 
 @Composable
