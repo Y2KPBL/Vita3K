@@ -8,29 +8,13 @@ fun CetusAnimatedThemeBackground(
     themeId: String,
     modifier: Modifier = Modifier
 ) {
-    val id = themeId.lowercase().trim()
-    when {
-        id.contains("shark") || id.contains("whales_pod") || id.contains("pod") ->
-            ThemeVipSharks(modifier = modifier)
-
-        id.contains("orca") ->
-            ThemeVipOrcas(modifier = modifier)
-
-        id.contains("kraken") || id.contains("ps_symbols") ->
-            ThemeVipKraken(modifier = modifier)
-
-        id.contains("sperm") || id.contains("squid") ->
-            ThemeVipSpermWhale(modifier = modifier)
-
-        id.contains("whaler") || id.contains("moby") ->
-            ThemeVipWhaler(modifier = modifier)
-
-        id.contains("castaway_f") || id.contains("survivor_female") || id.contains("female") ->
-            ThemeSupporterCastawayFemale(modifier = modifier)
-
-        id.contains("castaway_m") || id.contains("survivor_male") || id.contains("male") ->
-            ThemeSupporterCastawayMale(modifier = modifier)
-
-        else -> Unit
+    when (themeId) {
+        "vip_sharks" -> SharksCombatThemeLayer(modifier = modifier)
+        "vip_orcas" -> OrcasEncirclingWhalesThemeLayer(modifier = modifier)
+        "vip_kraken" -> KrakenGalleonThemeLayer(modifier = modifier)
+        "vip_sperm_whale" -> SpermWhaleVsGiantSquidThemeLayer(modifier = modifier)
+        "vip_whaler" -> WhalerHarpoonThemeLayer(modifier = modifier)
+        "supporter_castaway_f" -> CastawayFemaleThemeLayer(modifier = modifier)
+        "supporter_castaway_m" -> CastawayMaleThemeLayer(modifier = modifier)
     }
 }
