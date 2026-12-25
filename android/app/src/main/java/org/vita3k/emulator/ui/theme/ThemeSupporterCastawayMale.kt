@@ -140,5 +140,5 @@ fun CastawayMaleThemeLayer(
     }
 }
 
-private data class SmokePuffParticle(val progressOffset: Float, val driftX: Float, val wobbleAmp: Float, val baseRadius: Float, val phase: Float)
-private data class EmberSpark(val offsetX: Float, val speed: Float, val size: Float, val phase: Float)
+internal data class SmokePuffParticle(val progressOffset: Float, val driftX: Float, val wobbleAmp: Float, val baseRadius: Float, val phase: Float)
+internal data class EmberSpark(val offsetX: Float, val speed: Float, val size: Float, val phase: Float)
