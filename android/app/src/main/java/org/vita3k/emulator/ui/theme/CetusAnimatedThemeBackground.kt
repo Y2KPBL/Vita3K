@@ -1,11 +1,10 @@
 package org.vita3k.emulator.ui.theme
 
-import android.graphics.Matrix
-import android.graphics.SurfaceTexture
-import android.media.MediaPlayer
 import android.net.Uri
-import android.view.Surface
-import android.view.TextureView
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.VideoView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,25 +45,17 @@ fun CetusAnimatedThemeBackground(
 
     key(videoResId) {
         val lifecycleOwner = LocalLifecycleOwner.current
-        var mediaPlayerRef by remember { mutableStateOf<MediaPlayer?>(null) }
+        var videoViewRef by remember { mutableStateOf<VideoView?>(null) }
 
-        DisposableEffect(lifecycleOwner, mediaPlayerRef) {
+        DisposableEffect(lifecycleOwner, videoViewRef) {
             val observer = LifecycleEventObserver { _, event ->
                 when (event) {
                     Lifecycle.Event.ON_PAUSE,
                     Lifecycle.Event.ON_STOP -> {
-                        runCatching {
-                            if (mediaPlayerRef?.isPlaying == true) {
-                                mediaPlayerRef?.pause()
-                            }
-                        }
+                        runCatching { videoViewRef?.pause() }
                     }
                     Lifecycle.Event.ON_RESUME -> {
-                        runCatching {
-                            if (mediaPlayerRef?.isPlaying == false) {
-                                mediaPlayerRef?.start()
-                            }
-                        }
+                        runCatching { videoViewRef?.start() }
                     }
                     else -> Unit
                 }
@@ -72,74 +63,34 @@ fun CetusAnimatedThemeBackground(
             lifecycleOwner.lifecycle.addObserver(observer)
             onDispose {
                 lifecycleOwner.lifecycle.removeObserver(observer)
-                runCatching {
-                    mediaPlayerRef?.stop()
-                    mediaPlayerRef?.release()
-                }
-                mediaPlayerRef = null
+                runCatching { videoViewRef?.stopPlayback() }
+                videoViewRef = null
             }
-        }
-
-        fun applyCenterCrop(textureView: TextureView, videoWidth: Int, videoHeight: Int) {
-            val viewWidth = textureView.width.toFloat()
-            val viewHeight = textureView.height.toFloat()
-            if (viewWidth <= 0f || viewHeight <= 0f || videoWidth <= 0 || videoHeight <= 0) return
-
-            val videoRatio = videoWidth.toFloat() / videoHeight.toFloat()
-            val viewRatio = viewWidth / viewHeight
-
-            var scaleX = 1f
-            var scaleY = 1f
-            if (videoRatio > viewRatio) {
-                scaleX = videoRatio / viewRatio
-            } else {
-                scaleY = viewRatio / videoRatio
-            }
-
-            val matrix = Matrix()
-            matrix.setScale(scaleX, scaleY, viewWidth / 2f, viewHeight / 2f)
-            textureView.setTransform(matrix)
         }
 
         Box(modifier = modifier.fillMaxSize()) {
             AndroidView(
                 factory = { ctx ->
-                    TextureView(ctx).apply {
-                        val textureView = this
-                        surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                            override fun onSurfaceTextureAvailable(surfaceTexture: SurfaceTexture, width: Int, height: Int) {
-                                val surface = Surface(surfaceTexture)
-                                val mp = MediaPlayer().apply {
-                                    setDataSource(ctx, Uri.parse("android.resource://${ctx.packageName}/$videoResId"))
-                                    setSurface(surface)
-                                    isLooping = true
-                                    setVolume(0f, 0f)
-                                    setOnPreparedListener { preparedMp ->
-                                        applyCenterCrop(textureView, preparedMp.videoWidth, preparedMp.videoHeight)
-                                        preparedMp.start()
-                                    }
-                                    prepareAsync()
-                                }
-                                mediaPlayerRef = mp
+                    FrameLayout(ctx).apply {
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                        val vv = VideoView(ctx).apply {
+                            layoutParams = FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                Gravity.CENTER
+                            )
+                            setVideoURI(Uri.parse("android.resource://${ctx.packageName}/$videoResId"))
+                            setOnPreparedListener { mediaPlayer ->
+                                mediaPlayer.isLooping = true
+                                mediaPlayer.setVolume(0f, 0f)
+                                start()
                             }
-
-                            override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
-                                mediaPlayerRef?.let { mp ->
-                                    applyCenterCrop(textureView, mp.videoWidth, mp.videoHeight)
-                                }
-                            }
-
-                            override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
-                                runCatching {
-                                    mediaPlayerRef?.stop()
-                                    mediaPlayerRef?.release()
-                                }
-                                mediaPlayerRef = null
-                                return true
-                            }
-
-                            override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
                         }
+                        addView(vv)
+                        videoViewRef = vv
                     }
                 },
                 modifier = Modifier.fillMaxSize()
