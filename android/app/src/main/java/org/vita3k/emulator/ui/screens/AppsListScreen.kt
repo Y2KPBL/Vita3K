@@ -156,13 +156,14 @@ fun AppsListScreen(
             )
         }
 
-        Scaffold(
-            containerColor = if (hasAnimatedTheme) Color.Transparent else MaterialTheme.colorScheme.background,
-                FloatingActionButton(onClick = onInstallClick) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.apps_list_cd_install))
-                }
-            },
-            topBar = {
+            Scaffold(
+        containerColor = if (hasAnimatedTheme) Color.Transparent else MaterialTheme.colorScheme.background,
+        floatingActionButton = {
+            FloatingActionButton(onClick = onInstallClick) {
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.apps_list_cd_install))
+            }
+        },
+        topBar = {
                 if (showSearchBar) {
                     SearchBar(
                         query = searchQuery,
