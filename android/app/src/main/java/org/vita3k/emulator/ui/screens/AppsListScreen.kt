@@ -136,11 +136,28 @@ fun AppsListScreen(
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
 
         var activeUserProfile by remember { mutableStateOf<UserProfileData?>(null) }
-    var activeThemeId by remember { mutableStateOf("none") }
+    var     var activeThemeId by remember { mutableStateOf("none") }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+
+    fun refreshProfileAndTheme() {
+        val prefs = context.getSharedPreferences("cetus_profile", Context.MODE_PRIVATE)
+        activeThemeId = prefs.getString("activeTheme", "none") ?: "none"
+    }
+
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                refreshProfileAndTheme()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     LaunchedEffect(Unit) {
+        refreshProfileAndTheme()
         val prefs = context.getSharedPreferences("cetus_profile", Context.MODE_PRIVATE)
         val savedUserId = prefs.getString("userId", "") ?: ""
-        activeThemeId = prefs.getString("activeTheme", "none") ?: "none"
         if (savedUserId.isNotBlank()) {
             activeUserProfile = AphorosApiClient.getUserProfile(savedUserId)
         }
