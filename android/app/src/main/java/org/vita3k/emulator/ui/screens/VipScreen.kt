@@ -214,11 +214,11 @@ fun VipScreen(onBack: () -> Unit) {
                                         loadingPix = true
                                         val res = AphorosApiClient.createVipPix(profileName.trim())
                                         loadingPix = false
-                                        if (res != null) {
-                                            paymentId = res.paymentId; pixCopiaECola = res.pixCode
+                                                                                if (res.error == null && res.qrCode.isNotEmpty()) {
+                                            paymentId = res.paymentId; pixCopiaECola = res.qrCode
                                             prefs.edit().putString("payment_id", paymentId).apply()
                                             statusText = "Pix gerado! Copie o codigo e pague no seu banco."
-                                        } else statusText = "Erro ao gerar Pix. Tente novamente."
+                                        } else statusText = res.error ?: "Erro ao gerar Pix. Tente novamente."
                                     }
                                 },
                                 enabled = !loadingPix && profileName.isNotBlank(),
@@ -270,7 +270,7 @@ fun VipScreen(onBack: () -> Unit) {
                                 onClick = {
                                     scope.launch {
                                         sendingFeedback = true
-                                        val ok = AphorosApiClient.sendVipFeedback(DEV_FEEDBACK_CHANNEL_ID, if (profileName.isNotBlank()) "@$profileName" else "@VIP", feedbackText.trim())
+                                                                                val ok = AphorosApiClient.sendVipFeedback(context, if (profileName.isNotBlank()) "@$profileName" else "@VIP", feedbackText.trim())
                                         sendingFeedback = false
                                         if (ok) { feedbackText = ""; Toast.makeText(context, "Feedback enviado ao desenvolvedor!", Toast.LENGTH_SHORT).show() }
                                         else Toast.makeText(context, "Falha ao enviar feedback.", Toast.LENGTH_SHORT).show()
