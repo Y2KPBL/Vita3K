@@ -1,7 +1,11 @@
 package org.vita3k.emulator.ui.theme
 
+import android.graphics.Matrix
+import android.graphics.SurfaceTexture
+import android.media.MediaPlayer
 import android.net.Uri
-import android.widget.VideoView
+import android.view.Surface
+import android.view.TextureView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,58 +46,106 @@ fun CetusAnimatedThemeBackground(
 
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var videoViewRef by remember { mutableStateOf<VideoView?>(null) }
+    var mediaPlayerRef by remember { mutableStateOf<MediaPlayer?>(null) }
 
-    DisposableEffect(lifecycleOwner, videoViewRef) {
+    DisposableEffect(lifecycleOwner, mediaPlayerRef) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE,
-                Lifecycle.Event.ON_STOP -> videoViewRef?.pause()
-                Lifecycle.Event.ON_RESUME -> videoViewRef?.start()
+                Lifecycle.Event.ON_STOP -> {
+                    runCatching {
+                        if (mediaPlayerRef?.isPlaying == true) {
+                            mediaPlayerRef?.pause()
+                        }
+                    }
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    runCatching {
+                        if (mediaPlayerRef?.isPlaying == false) {
+                            mediaPlayerRef?.start()
+                        }
+                    }
+                }
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            videoViewRef?.stopPlayback()
+            runCatching {
+                mediaPlayerRef?.stop()
+                mediaPlayerRef?.release()
+            }
+            mediaPlayerRef = null
         }
+    }
+
+    fun applyCenterCrop(textureView: TextureView, videoWidth: Int, videoHeight: Int) {
+        val viewWidth = textureView.width.toFloat()
+        val viewHeight = textureView.height.toFloat()
+        if (viewWidth <= 0f || viewHeight <= 0f || videoWidth <= 0 || videoHeight <= 0) return
+
+        val videoRatio = videoWidth.toFloat() / videoHeight.toFloat()
+        val viewRatio = viewWidth / viewHeight
+
+        var scaleX = 1f
+        var scaleY = 1f
+        if (videoRatio > viewRatio) {
+            scaleX = videoRatio / viewRatio
+        } else {
+            scaleY = viewRatio / videoRatio
+        }
+
+        val matrix = Matrix()
+        matrix.setScale(scaleX, scaleY, viewWidth / 2f, viewHeight / 2f)
+        textureView.setTransform(matrix)
     }
 
     Box(modifier = modifier.fillMaxSize()) {
         AndroidView(
             factory = { ctx ->
-                VideoView(ctx).apply {
-                    tag = videoResId
-                    setVideoURI(Uri.parse("android.resource://${ctx.packageName}/$videoResId"))
-                    setOnPreparedListener { mediaPlayer ->
-                        mediaPlayer.isLooping = true
-                        mediaPlayer.setVolume(0f, 0f)
-                        // Ajusta o vídeo para preencher a tela inteira (CenterCrop)
-                        val videoRatio = mediaPlayer.videoWidth / mediaPlayer.videoHeight.toFloat()
-                        val screenRatio = width / height.toFloat()
-                        val scaleX = videoRatio / screenRatio
-                        if (scaleX >= 1f) {
-                            this.scaleX = scaleX
-                        } else {
-                            this.scaleY = 1f / scaleX
+                TextureView(ctx).apply {
+                    isOpaque = false
+                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                        override fun onSurfaceTextureAvailable(surfaceTexture: SurfaceTexture, width: Int, height: Int) {
+                            val surface = Surface(surfaceTexture)
+                            val mp = MediaPlayer().apply {
+                                setDataSource(ctx, Uri.parse("android.resource://${ctx.packageName}/$videoResId"))
+                                setSurface(surface)
+                                isLooping = true
+                                setVolume(0f, 0f)
+                                setOnPreparedListener { preparedMp ->
+                                    applyCenterCrop(this@apply, preparedMp.videoWidth, preparedMp.videoHeight)
+                                    preparedMp.start()
+                                }
+                                prepareAsync()
+                            }
+                            mediaPlayerRef = mp
                         }
-                        start()
+
+                        override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
+                            mediaPlayerRef?.let { mp ->
+                                applyCenterCrop(this@apply, mp.videoWidth, mp.videoHeight)
+                            }
+                        }
+
+                        override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
+                            runCatching {
+                                mediaPlayerRef?.stop()
+                                mediaPlayerRef?.release()
+                            }
+                            mediaPlayerRef = null
+                            return true
+                        }
+
+                        override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
                     }
-                    videoViewRef = this
-                }
-            },
-            update = { view ->
-                if (view.tag != videoResId) {
-                    view.tag = videoResId
-                    view.setVideoURI(Uri.parse("android.resource://${context.packageName}/$videoResId"))
-                    view.start()
                 }
             },
             modifier = Modifier.fillMaxSize()
         )
 
-        // Película sutil para garantir leitura nítida dos textos e ícones por cima do vídeo
+        // Película sutil para manter os textos e ícones bem legíveis
         Box(
             modifier = Modifier
                 .fillMaxSize()
