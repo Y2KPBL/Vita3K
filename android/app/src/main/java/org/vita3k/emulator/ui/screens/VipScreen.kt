@@ -40,7 +40,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import org.vita3k.emulator.ui.components.CETUS_ANIMATED_THEMES
-import org.vita3k.emulator.ui.components.CetusAnimatedThemeBackground
+import org.vita3k.emulator.ui.theme.CetusAnimatedThemeBackground
 import org.vita3k.emulator.ui.components.VitaDbHomebrewItem
 import org.vita3k.emulator.ui.components.VitaDbOfflineManager
 
