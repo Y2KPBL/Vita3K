@@ -270,7 +270,7 @@ fun AppsListScreen(
                                     Icon(Icons.Default.Search, contentDescription = stringResource(R.string.apps_list_cd_search))
                                 }
                                 IconButton(onClick = { showFilterSheet = true }) {
-                                    Icon(Icons.Default.FilterList, contentDescription = stringResource(R.string.apps_list_cd_filter))
+                                    Icon(Icons.Default.FilterList, contentDescription = "Filtrar")
                                 }
                                 IconButton(onClick = onOpenUserManagement) {
                                     Icon(
@@ -1182,7 +1182,7 @@ private fun UpdateCheckDialog(
     val context = LocalContext.current
     val defaultDownloadUrl = "https://github.com"
     val latestVersion = result.info.version.ifBlank {
-        if (result.info.buildNumber > 0L) "Build ${result.info.buildNumber}" else stringResource(R.string.updates_latest_version_fallback)
+        if (result.info.buildNumber > 0L) "Build ${result.info.buildNumber}" else "Latest"
     }
     val publishedAt = remember(result.info.publishedAt) { formatPublishedAt(result.info.publishedAt) }
     val downloadUrl = result.info.releaseUrl.ifBlank { defaultDownloadUrl }
@@ -1543,79 +1543,5 @@ private fun CustomConfigBadge() {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FilterSheet(
-    sortOption: SortOption,
-    viewMode: ViewMode,
-    onSortChanged: (SortOption) -> Unit,
-    onViewModeToggle: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        scrimColor = Color.Black.copy(alpha = SCRIM_ALPHA)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.apps_list_cd_filter),
-                style = MaterialTheme.typography.titleLarge
-            )
-            SortOption.entries.forEach { option ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .combinedClickable(onClick = {
-                            onSortChanged(option)
-                            onDismiss()
-                        })
-                        .padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = option.name,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    if (sortOption == option) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            }
-            HorizontalDivider()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .combinedClickable(onClick = {
-                        onViewModeToggle()
-                        onDismiss()
-                    })
-                    .padding(vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(
-                    imageVector = if (viewMode == ViewMode.LIST) Icons.Default.GridView else Icons.AutoMirrored.Filled.List,
-                    contentDescription = null
-                )
-                Text(
-                    text = if (viewMode == ViewMode.LIST) "Visualizar em Grade" else "Visualizar em Lista",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-        }
     }
 }
