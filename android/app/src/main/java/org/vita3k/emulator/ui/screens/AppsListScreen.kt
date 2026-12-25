@@ -79,7 +79,7 @@ import org.vita3k.emulator.ui.UserProfileData
 import org.vita3k.emulator.ui.components.CetusNicknameWithBadges
 import org.vita3k.emulator.ui.components.DeveloperEdgeTentaclesOverlay
 import androidx.compose.ui.res.stringResource
-import org.vita3k.emulator.ui.theme.CetusAnimatedThemeBackground
+import org.vita3k.emulator.ui.components.CetusAnimatedThemeBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
