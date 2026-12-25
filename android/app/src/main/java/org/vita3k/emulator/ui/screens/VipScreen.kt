@@ -745,7 +745,7 @@ fun VipScreen(onBack: () -> Unit) {
 }
             
 }
-
+    }
 private fun copyToClipboard(context: android.content.Context, label: String, text: String) {
     val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
     clipboard?.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
