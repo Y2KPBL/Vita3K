@@ -144,14 +144,15 @@ fun AppsListScreen(
     activeThemeId = vipPrefs.getString("selected_theme_id", "default") ?: "default"
     }
 
-    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                refreshProfileAndTheme()
+        androidx.compose.runtime.DisposableEffect(Unit) {
+        val vipPrefs = context.getSharedPreferences("aphoros_vip", Context.MODE_PRIVATE)
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            if (key == "selected_theme_id") {
+                activeThemeId = prefs.getString("selected_theme_id", "default") ?: "default"
             }
         }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        vipPrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { vipPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
     LaunchedEffect(Unit) {
