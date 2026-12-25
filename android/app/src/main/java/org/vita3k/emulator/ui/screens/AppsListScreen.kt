@@ -969,6 +969,7 @@ private fun AppsListView(
     selectionMode: Boolean,
     onSelectionClick: (AppInfo) -> Unit,
     onActionLongPress: (AppInfo) -> Unit,
+        hasAnimatedTheme: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(modifier = modifier.fillMaxSize()) {
@@ -1000,7 +1001,11 @@ private fun AppsListView(
                     }
                 },
                 colors = ListItemDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                                            containerColor = if (hasAnimatedTheme) {
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.62f)
+                        } else {
+                            MaterialTheme.colorScheme.background
+                        },
                     headlineColor = MaterialTheme.colorScheme.onSurface,
                     supportingColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
@@ -1026,6 +1031,7 @@ private fun AppsGridView(
     selectionMode: Boolean,
     onSelectionClick: (AppInfo) -> Unit,
     onActionLongPress: (AppInfo) -> Unit,
+        hasAnimatedTheme: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     LazyVerticalGrid(
@@ -1040,6 +1046,7 @@ private fun AppsGridView(
                 app = app,
                 selected = selectedAppIds.contains(app.titleId),
                 selectionMode = selectionMode,
+                                hasAnimatedTheme = hasAnimatedTheme,
                 onClick = {
                     if (selectionMode) onSelectionClick(app) else onAppSelected(app)
                 },
@@ -1058,10 +1065,19 @@ private fun AppGridItem(
     selected: Boolean,
     selectionMode: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit
+    onLongClick: () -> Unit,
+        hasAnimatedTheme: Boolean = false
 ) {
     val haptic = LocalHapticFeedback.current
     Card(
+                colors = CardDefaults.cardColors(
+            containerColor = if (hasAnimatedTheme) {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            }
+        ),
+        
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(
