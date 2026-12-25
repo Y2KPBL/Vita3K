@@ -145,24 +145,30 @@ fun VipScreen(onBack: () -> Unit) {
                 val list = AphorosApiClient.getDevFeedbackInbox(DEV_FEEDBACK_CHANNEL_ID)
                 loadingFeedbacks = false
 
-                val lastNotifiedId = prefs.getString("last_notified_feedback_id", "") ?: ""
-                val newest = list.firstOrNull()
-                if (newest != null && newest.id != lastNotifiedId) {
-                    if (lastNotifiedId.isNotEmpty()) {
-                        showDevFeedbackNotification(context, newest.nickname, newest.message)
-                    }
-                    prefs.edit().putString("last_notified_feedback_id", newest.id).apply()
-                }
-                devFeedbacks = list
-                delay(15000)
+                    val prefListener = remember {
+        android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            if (key == "selected_theme_id") {
+                activeThemeId = prefs.getString("selected_theme_id", "default") ?: "default"
             }
         }
     }
 
-    fun copyToClipboard(label: String, text: String) {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
-        Toast.makeText(context, "$label copiado!", Toast.LENGTH_SHORT).show()
+    DisposableEffect(lifecycleOwner, prefListener) {
+        val vipPrefs = context.getSharedPreferences("aphoros_vip", Context.MODE_PRIVATE)
+        activeThemeId = vipPrefs.getString("selected_theme_id", "default") ?: "default"
+        vipPrefs.registerOnSharedPreferenceChangeListener(prefListener)
+
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                activeThemeId = vipPrefs.getString("selected_theme_id", "default") ?: "default"
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        onDispose {
+            vipPrefs.unregisterOnSharedPreferenceChangeListener(prefListener)
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     if (showDevPinDialog) {
