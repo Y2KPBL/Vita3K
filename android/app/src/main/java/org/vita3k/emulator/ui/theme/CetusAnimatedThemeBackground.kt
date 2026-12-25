@@ -105,6 +105,7 @@ fun CetusAnimatedThemeBackground(
         AndroidView(
             factory = { ctx ->
                 TextureView(ctx).apply {
+                    val textureView = this
                     isOpaque = false
                     surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                         override fun onSurfaceTextureAvailable(surfaceTexture: SurfaceTexture, width: Int, height: Int) {
@@ -115,7 +116,7 @@ fun CetusAnimatedThemeBackground(
                                 isLooping = true
                                 setVolume(0f, 0f)
                                 setOnPreparedListener { preparedMp ->
-                                    applyCenterCrop(this@apply, preparedMp.videoWidth, preparedMp.videoHeight)
+                                    applyCenterCrop(textureView, preparedMp.videoWidth, preparedMp.videoHeight)
                                     preparedMp.start()
                                 }
                                 prepareAsync()
@@ -125,7 +126,7 @@ fun CetusAnimatedThemeBackground(
 
                         override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
                             mediaPlayerRef?.let { mp ->
-                                applyCenterCrop(this@apply, mp.videoWidth, mp.videoHeight)
+                                applyCenterCrop(textureView, mp.videoWidth, mp.videoHeight)
                             }
                         }
 
@@ -145,7 +146,6 @@ fun CetusAnimatedThemeBackground(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Película sutil para manter os textos e ícones bem legíveis
         Box(
             modifier = Modifier
                 .fillMaxSize()
