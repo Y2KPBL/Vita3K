@@ -144,7 +144,7 @@ fun AppsListScreen(
     activeThemeId = vipPrefs.getString("selected_theme_id", "default") ?: "default"
     }
 
-            androidx.compose.runtime.DisposableEffect(Unit) {
+                androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val vipPrefs = context.getSharedPreferences("aphoros_vip", Context.MODE_PRIVATE)
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
             if (key == "selected_theme_id") {
@@ -152,7 +152,18 @@ fun AppsListScreen(
             }
         }
         vipPrefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { vipPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                activeThemeId = vipPrefs.getString("selected_theme_id", "default") ?: "default"
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        onDispose {
+            vipPrefs.unregisterOnSharedPreferenceChangeListener(listener)
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -192,13 +203,13 @@ fun AppsListScreen(
                         }
                     )
                 } else {
-                    TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            titleContentColor = MaterialTheme.colorScheme.onSurface,
-                            actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
+                                            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = if (hasAnimatedTheme) MaterialTheme.colorScheme.surface.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
+                ),
                         title = {
                             if (selectionMode) {
                                 Text(pluralStringResource(R.plurals.apps_list_n_selected, selectedAppIds.size, selectedAppIds.size))
