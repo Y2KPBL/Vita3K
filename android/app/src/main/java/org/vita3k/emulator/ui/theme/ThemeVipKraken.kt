@@ -10,19 +10,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import org.vita3k.emulator.R
 import kotlin.math.sin
 
 @Composable
 fun ThemeVipKraken(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val resId = context.resources.getIdentifier("theme_ps_symbols", "drawable", context.packageName)
-
     val transition = rememberInfiniteTransition(label = "ps_kraken_anim")
     val glow by transition.animateFloat(
         initialValue = 0f,
@@ -32,22 +28,18 @@ fun ThemeVipKraken(modifier: Modifier = Modifier) {
     )
 
     Box(modifier = modifier.fillMaxSize()) {
-        if (resId != 0) {
-            Image(
-                painter = painterResource(id = resId),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = 1.04f
-                        scaleY = 1.04f
-                        translationX = sin(glow) * 8f
-                    }
-            )
-        } else {
-            Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0A1124), Color(0xFF14244B)))))
-        }
+        Image(
+            painter = painterResource(id = R.drawable.theme_vip_kraken),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = 1.04f
+                    scaleY = 1.04f
+                    translationX = sin(glow) * 8f
+                }
+        )
 
         Canvas(modifier = Modifier.fillMaxSize()) {
             for (i in 0 until 12) {
@@ -63,4 +55,3 @@ fun ThemeVipKraken(modifier: Modifier = Modifier) {
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)))
     }
 }
-
