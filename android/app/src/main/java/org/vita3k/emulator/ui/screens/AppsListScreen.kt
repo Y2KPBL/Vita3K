@@ -144,7 +144,7 @@ fun AppsListScreen(
     activeThemeId = vipPrefs.getString("selected_theme_id", "default") ?: "default"
     }
 
-        androidx.compose.runtime.DisposableEffect(Unit) {
+            androidx.compose.runtime.DisposableEffect(Unit) {
         val vipPrefs = context.getSharedPreferences("aphoros_vip", Context.MODE_PRIVATE)
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
             if (key == "selected_theme_id") {
