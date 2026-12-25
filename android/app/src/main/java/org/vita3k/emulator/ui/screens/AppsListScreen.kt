@@ -79,6 +79,7 @@ import org.vita3k.emulator.ui.UserProfileData
 import org.vita3k.emulator.ui.components.CetusNicknameWithBadges
 import org.vita3k.emulator.ui.components.DeveloperEdgeTentaclesOverlay
 import androidx.compose.ui.res.stringResource
+import org.vita3k.emulator.ui.theme.CetusAnimatedThemeBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -134,19 +135,29 @@ fun AppsListScreen(
     var pendingAction by remember { mutableStateOf<AppAction?>(null) }
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
 
-    var activeUserProfile by remember { mutableStateOf<UserProfileData?>(null) }
+        var activeUserProfile by remember { mutableStateOf<UserProfileData?>(null) }
+    var activeThemeId by remember { mutableStateOf("none") }
     LaunchedEffect(Unit) {
-        val prefs = context.getSharedPreferences("cetusx_profile", Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences("cetus_profile", Context.MODE_PRIVATE)
         val savedUserId = prefs.getString("userId", "") ?: ""
+        activeThemeId = prefs.getString("activeTheme", "none") ?: "none"
         if (savedUserId.isNotBlank()) {
             activeUserProfile = AphorosApiClient.getUserProfile(savedUserId)
         }
     }
 
+    val hasAnimatedTheme = activeThemeId != "none" && activeThemeId.isNotBlank()
+
     Box(modifier = Modifier.fillMaxSize()) {
+        if (hasAnimatedTheme) {
+            CetusAnimatedThemeBackground(
+                themeId = activeThemeId,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            floatingActionButton = {
+            containerColor = if (hasAnimatedTheme) Color.Transparent else MaterialTheme.colorScheme.background,
                 FloatingActionButton(onClick = onInstallClick) {
                     Icon(Icons.Default.Add, contentDescription = stringResource(R.string.apps_list_cd_install))
                 }
