@@ -10,25 +10,25 @@ fun CetusAnimatedThemeBackground(
 ) {
     val id = themeId.lowercase().trim()
     when {
-        id.contains("whale_pod") || id.contains("pod") || id.contains("sharks") || id.contains("cardume") ->
+        id.contains("shark") || id.contains("whales_pod") || id.contains("pod") ->
             ThemeVipSharks(modifier = modifier)
 
         id.contains("orca") ->
             ThemeVipOrcas(modifier = modifier)
 
-        id.contains("ps_symbols") || id.contains("playstation") || id.contains("symbols") || id.contains("kraken") ->
+        id.contains("kraken") || id.contains("ps_symbols") ->
             ThemeVipKraken(modifier = modifier)
 
-        id.contains("sperm") || id.contains("squid") || id.contains("cachalote") ->
+        id.contains("sperm") || id.contains("squid") ->
             ThemeVipSpermWhale(modifier = modifier)
 
-        id.contains("whaler") || id.contains("moby") || id.contains("baleeiro") ->
+        id.contains("whaler") || id.contains("moby") ->
             ThemeVipWhaler(modifier = modifier)
 
-        id.contains("female") || id.contains("feminina") ->
+        id.contains("castaway_f") || id.contains("survivor_female") || id.contains("female") ->
             ThemeSupporterCastawayFemale(modifier = modifier)
 
-        id.contains("male") || id.contains("masculino") || id.contains("castaway") || id.contains("survivor") ->
+        id.contains("castaway_m") || id.contains("survivor_male") || id.contains("male") ->
             ThemeSupporterCastawayMale(modifier = modifier)
 
         else -> Unit
