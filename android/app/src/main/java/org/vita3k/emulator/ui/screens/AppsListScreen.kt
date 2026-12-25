@@ -136,7 +136,7 @@ fun AppsListScreen(
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
 
         var activeUserProfile by remember { mutableStateOf<UserProfileData?>(null) }
-        var activeThemeId by remember { mutableStateOf("default") }
+            var activeThemeId by remember { mutableStateOf("default") }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
     fun refreshProfileAndTheme() {
