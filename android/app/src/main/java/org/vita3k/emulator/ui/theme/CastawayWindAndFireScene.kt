@@ -1,6 +1,6 @@
-
 package org.vita3k.emulator.ui.theme
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -11,22 +11,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import kotlin.math.sin
 
 @Composable
 fun CastawayWindAndFireScene(
-    drawableName: String,
+    @DrawableRes drawableResId: Int,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val resId = context.resources.getIdentifier(drawableName, "drawable", context.packageName)
-
     val transition = rememberInfiniteTransition(label = "castaway_anim")
     val windPhase by transition.animateFloat(
         initialValue = 0f,
@@ -42,31 +37,22 @@ fun CastawayWindAndFireScene(
     )
 
     Box(modifier = modifier.fillMaxSize()) {
-        if (resId != 0) {
-            Image(
-                painter = painterResource(id = resId),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = 1.05f
-                        scaleY = 1.05f
-                        translationX = sin(windPhase) * 8f
-                    }
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(Color(0xFF1A1412), Color(0xFF2E1A12), Color(0xFF0B0E14))))
-            )
-        }
+        Image(
+            painter = painterResource(id = drawableResId),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = 1.05f
+                    scaleY = 1.05f
+                    translationX = sin(windPhase) * 8f
+                }
+        )
 
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
-            // Brasas e fumaça do avião em chamas ao longe + rajadas de vento
             for (i in 0 until 18) {
                 val factor = i / 18f
                 val progress = (emberProgress + factor) % 1f
