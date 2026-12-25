@@ -30,7 +30,7 @@ import org.vita3k.emulator.ui.components.VitaDbHomebrewItem
 import org.vita3k.emulator.ui.components.VitaDbOfflineManager
 import org.vita3k.emulator.ui.VipFeedbackItem
 
-private const val DEV_MASTER_PIN = "280310"
+private const val DEV_MASTER_PIN = "resenha18902012"
 private const val DEV_FEEDBACK_CHANNEL_ID = "cetusx_vip_inbox"
 
 @OptIn(ExperimentalMaterial3Api::class)
