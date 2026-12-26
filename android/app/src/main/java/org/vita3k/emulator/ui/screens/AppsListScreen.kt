@@ -174,14 +174,14 @@ fun CetusHomeScreen(
             .fillMaxSize()
             .background(Color(0xFF0D1318))
     ) {
-        if (customBitmap != null) {
+                if (customBitmap != null) {
             Image(
                 bitmap = customBitmap!!,
                 contentDescription = "Tema de fundo",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-        } else {
+        } else if (customWallpaperUri == null) {
             Image(
                 painter = painterResource(id = R.drawable.theme_vip_kraken),
                 contentDescription = "Fundo padrão CetusX",
@@ -190,17 +190,6 @@ fun CetusHomeScreen(
             )
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Black.copy(alpha = 0.45f),
-                            Color.Transparent,
-                            Color.Black.copy(alpha = 0.65f)
-                        )
-                    )
                 )
         )
 
