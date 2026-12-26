@@ -410,7 +410,7 @@ fun VipScreen(onBack: () -> Unit) {
                                         feedbackText.trim()
                                     )
                                     sendingFeedback = false
-                                    if (ok) {
+                                    if (AphorosApiClient.deleteVipFeedback(item.id).isSuccess) {
                                         feedbackText = ""
                                         Toast.makeText(context, "Feedback enviado ao desenvolvedor!", Toast.LENGTH_SHORT).show()
                                     } else {
