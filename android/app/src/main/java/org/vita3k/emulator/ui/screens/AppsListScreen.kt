@@ -153,7 +153,7 @@ fun AppsListScreen(
         }
     }
 
-        DisposableEffect(lifecycleOwner, prefListener) {
+            DisposableEffect(lifecycleOwner, prefListener) {
         isScreenActive = true
         val vipPrefs = context.getSharedPreferences("aphoros_vip", Context.MODE_PRIVATE)
         activeThemeId = vipPrefs.getString("selected_theme_id", "default") ?: "default"
@@ -179,14 +179,7 @@ fun AppsListScreen(
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
-        lifecycleOwner.lifecycle.addObserver(observer)
-
-        onDispose {
-            vipPrefs.unregisterOnSharedPreferenceChangeListener(prefListener)
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
+            
     LaunchedEffect(Unit) {
         refreshProfileAndTheme()
         val prefs = context.getSharedPreferences("cetus_profile", Context.MODE_PRIVATE)
