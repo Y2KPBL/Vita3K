@@ -48,8 +48,8 @@ import org.vita3k.emulator.data.AppInfo
 import org.vita3k.emulator.data.FirmwareInstallState
 import org.vita3k.emulator.data.UpdateCheckResult
 import org.vita3k.emulator.ui.viewmodel.AppAction
-import org.vita3k.emulator.ui.viewmodel.SortOption
-import org.vita3k.emulator.ui.viewmodel.ViewMode
+import org.vita3k.emulator.data.SortOption
+import org.vita3k.emulator.data.ViewMode
 
 data class CetusGameItem(
     val titleId: String,
@@ -63,8 +63,8 @@ fun AppsListScreen(
     loading: Boolean,
     appVersion: String,
     searchQuery: String,
-    sortOption: AppSortOption,
-    viewMode: AppViewMode,
+    sortOption: SortOption,
+    viewMode: ViewMode,
     updateCheckInProgress: Boolean,
     updateCheckResult: UpdateCheckResult?,
     firmwareInstallState: FirmwareInstallState,
@@ -83,7 +83,7 @@ fun AppsListScreen(
     onRunBatchDeleteSelected: () -> Unit,
     onDismissActionResult: () -> Unit,
     onSearchChanged: (String) -> Unit,
-    onSortChanged: (AppSortOption) -> Unit,
+    onSortChanged: (SortOption) -> Unit,
     onViewModeToggle: () -> Unit,
     onCheckForUpdates: () -> Unit,
     onDismissUpdateCheckResult: () -> Unit,
@@ -482,7 +482,7 @@ object CetusWallpaperManager {
 fun AppIcon(
     app: AppInfo,
     modifier: Modifier = Modifier,
-    size: androidx.compose.ui.unit.Dp = 56.dp
+    size: Int = 56
 ) {
     val bitmap = remember(app.iconPath) {
         app.iconPath?.let { path ->
@@ -495,7 +495,7 @@ fun AppIcon(
     }
     Box(
         modifier = modifier
-            .size(size)
+            .size(size.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(Color(0xFF0E1419)),
         contentAlignment = Alignment.Center
