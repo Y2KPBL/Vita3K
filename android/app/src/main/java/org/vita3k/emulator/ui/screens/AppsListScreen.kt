@@ -104,9 +104,11 @@ fun AppsListScreen(
             CetusGameItem(
                 titleId = app.titleId,
                 title = app.title,
-                iconBitmap = app.icon?.asImageBitmap()
-            )
-        }
+                iconBitmap = app.iconPath?.let { path ->
+    try {
+        BitmapFactory.decodeFile(path)?.asImageBitmap()
+    } catch (_: Exception) {
+        null
     }
 
     CetusHomeScreen(
