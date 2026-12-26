@@ -267,14 +267,13 @@ fun AppsListScreen(
                                     Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.apps_list_cd_delete_selected))
                                 }
                             } else {
-                                IconButton(onClick = { showSearchBar = true }) {
+                                                                IconButton(onClick = { showSearchBar = true }) {
                                     Icon(Icons.Default.Search, contentDescription = stringResource(R.string.apps_list_cd_search))
                                 }
                                 IconButton(onClick = { showFilterSheet = true }) {
                                     Icon(Icons.Default.FilterList, contentDescription = "Filtrar")
                                 }
-                                IconButton(onClick = {
-                                                                    IconButton(onClick = onOpenUserManagement) {
+                                IconButton(onClick = onOpenUserManagement) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.Chat,
                                         contentDescription = "Chat e Comunidade"
@@ -299,17 +298,6 @@ fun AppsListScreen(
             }
         ) { padding ->
 
-            when {
-                loading && apps.isEmpty() -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
                 !initialized -> {
                     Box(
                         modifier = Modifier
