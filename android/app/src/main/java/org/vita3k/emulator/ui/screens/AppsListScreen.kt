@@ -296,8 +296,18 @@ fun AppsListScreen(
                     )
                 }
             }
-        ) { padding ->
-
+                ) { padding ->
+            when {
+                loading && apps.isEmpty() -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(padding),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
                 !initialized -> {
                     Box(
                         modifier = Modifier
