@@ -242,7 +242,7 @@ fun VipScreen(onBack: () -> Unit) {
                                             IconButton(
                                                 onClick = {
                                                     scope.launch {
-                                                        if (AphorosApiClient.deleteVipFeedback(item.id)) {
+                                                        if (AphorosApiClient.deleteVipFeedback(item.id).isSuccess) {
                                                             devFeedbacks = devFeedbacks.filterNot { it.id == item.id }
                                                         }
                                                     }
@@ -410,7 +410,7 @@ fun VipScreen(onBack: () -> Unit) {
                                         feedbackText.trim()
                                     )
                                     sendingFeedback = false
-                                    if (AphorosApiClient.deleteVipFeedback(item.id).isSuccess) {
+                                    if (ok) {
                                         feedbackText = ""
                                         Toast.makeText(context, "Feedback enviado ao desenvolvedor!", Toast.LENGTH_SHORT).show()
                                     } else {
