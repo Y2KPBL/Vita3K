@@ -153,7 +153,8 @@ fun AppsListScreen(
         }
     }
 
-    DisposableEffect(lifecycleOwner, prefListener) {
+        DisposableEffect(lifecycleOwner, prefListener) {
+        isScreenActive = true
         val vipPrefs = context.getSharedPreferences("aphoros_vip", Context.MODE_PRIVATE)
         activeThemeId = vipPrefs.getString("selected_theme_id", "default") ?: "default"
         vipPrefs.registerOnSharedPreferenceChangeListener(prefListener)
@@ -171,6 +172,13 @@ fun AppsListScreen(
                 else -> Unit
             }
         }
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        onDispose {
+            vipPrefs.unregisterOnSharedPreferenceChangeListener(prefListener)
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
         lifecycleOwner.lifecycle.addObserver(observer)
 
         onDispose {
@@ -247,7 +255,7 @@ fun AppsListScreen(
                                 }
                             }
                         },
-                        navigationIcon = {
+                                                navigationIcon = {
                             if (selectionMode) {
                                 IconButton(onClick = { onSetSelectionMode(false) }) {
                                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.apps_list_cd_exit_selection))
@@ -272,7 +280,10 @@ fun AppsListScreen(
                                 IconButton(onClick = { showFilterSheet = true }) {
                                     Icon(Icons.Default.FilterList, contentDescription = "Filtrar")
                                 }
-                                IconButton(onClick = onOpenUserManagement) {
+                                IconButton(onClick = {
+                                    isScreenActive = false
+                                    onOpenUserManagement()
+                                }) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.Chat,
                                         contentDescription = "Chat e Comunidade"
@@ -281,9 +292,18 @@ fun AppsListScreen(
                                 AppsListOverflowMenu(
                                     expanded = showOverflowMenu,
                                     onExpandedChange = { showOverflowMenu = it },
-                                    onOpenSettings = onOpenSettings,
-                                    onOpenVip = onOpenVip,
-                                    onOpenUserManagement = onOpenUserManagement,
+                                    onOpenSettings = {
+                                        isScreenActive = false
+                                        onOpenSettings()
+                                    },
+                                    onOpenVip = {
+                                        isScreenActive = false
+                                        onOpenVip()
+                                    },
+                                    onOpenUserManagement = {
+                                        isScreenActive = false
+                                        onOpenUserManagement()
+                                    },
                                     onRefresh = onRefresh,
                                     onAbout = {
                                         showOverflowMenu = false
