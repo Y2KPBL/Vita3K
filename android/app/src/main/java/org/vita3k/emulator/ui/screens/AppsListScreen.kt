@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.webkit.URLUtil
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -474,7 +475,12 @@ private fun VitaDbStoreScreen(
     var downloadingFileName by remember { mutableStateOf<String?>(null) }
     var downloadProgress by remember { mutableFloatStateOf(0f) }
 
-    fun downloadAndInstallVpk(fileUrl: String, contentDisposition: String?, mimeType: String?) {
+        fun downloadAndInstallVpk(
+        fileUrl: String,
+        userAgent: String,
+        contentDisposition: String?,
+        mimeType: String?
+    ) {
         val rawName = URLUtil.guessFileName(fileUrl, contentDisposition, mimeType)
         val fileName = if (rawName.endsWith(".vpk", ignoreCase = true) || rawName.endsWith(".zip", ignoreCase = true)) {
             rawName
@@ -482,26 +488,22 @@ private fun VitaDbStoreScreen(
             "$rawName.vpk"
         }
 
+        val cookies = CookieManager.getInstance().getCookie(fileUrl)
         downloadingFileName = fileName
         downloadProgress = 0f
 
         scope.launch(Dispatchers.IO) {
+            var conn: HttpURLConnection? = null
             try {
                 val downloadDir = File(context.filesDir, "vitadb_downloads").apply { mkdirs() }
                 val outFile = File(downloadDir, fileName)
+                if (outFile.exists()) outFile.delete()
 
-                val conn = (URL(fileUrl).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    instanceFollowRedirects = true
-                    connectTimeout = 20000
-                    readTimeout = 30000
-                    setRequestProperty("User-Agent", "Mozilla/5.0 (Android; CetusX/1.1.0)")
-                }
-
-                val totalBytes = conn.contentLength.toLong()
-                conn.inputStream.use { input ->
+                var currentUrl = fileUrl
+                var redirects = 0
+                while (redirects 
                     FileOutputStream(outFile).use { output ->
-                        val buffer = ByteArray(8192)
+                        val buffer = ByteArray(16 * 1024)
                         var downloaded = 0L
                         var read: Int
                         while (input.read(buffer).also { read = it } != -1) {
@@ -515,7 +517,7 @@ private fun VitaDbStoreScreen(
                         output.flush()
                     }
                 }
-                conn.disconnect()
+                activeConn.disconnect()
 
                 withContext(Dispatchers.Main) {
                     downloadingFileName = null
@@ -532,6 +534,7 @@ private fun VitaDbStoreScreen(
                     context.startActivity(installIntent)
                 }
             } catch (e: Exception) {
+                conn?.disconnect()
                 withContext(Dispatchers.Main) {
                     downloadingFileName = null
                     Toast.makeText(
@@ -625,8 +628,8 @@ private fun VitaDbStoreScreen(
                             pageProgress = newProgress
                         }
                     }
-                    setDownloadListener { url, _, contentDisposition, mimeType, _ ->
-                        downloadAndInstallVpk(url, contentDisposition, mimeType)
+                    setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+    downloadAndInstallVpk(url, userAgent, contentDisposition, mimeType)
                     }
                     loadUrl(vitaDbUrl)
                 }
