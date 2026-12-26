@@ -54,6 +54,7 @@ fun CetusAnimatedThemeBackground(
             factory = { ctx ->
                 VideoView(ctx).apply {
                     tag = rawResId
+                    setZOrderMediaOverlay(true)
                     setVideoURI(videoUri)
                     setOnPreparedListener { mp ->
                         mp.isLooping = true
