@@ -44,12 +44,8 @@ import androidx.core.content.edit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.vita3k.emulator.R
-import org.vita3k.emulator.ui.viewmodel.AppSortOption
-import org.vita3k.emulator.ui.viewmodel.AppViewMode
-import org.vita3k.emulator.ui.viewmodel.UpdateCheckResult
 import org.vita3k.emulator.data.FirmwareInstallState
 import org.vita3k.emulator.ui.viewmodel.AppAction
-import org.vita3k.emulator.ui.viewmodel.UpdateCheckResult
 
 data class CetusGameItem(
     val titleId: String,
