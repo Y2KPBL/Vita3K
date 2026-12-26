@@ -274,9 +274,7 @@ fun AppsListScreen(
                                     Icon(Icons.Default.FilterList, contentDescription = "Filtrar")
                                 }
                                 IconButton(onClick = {
-                                    isScreenActive = false
-                                    onOpenUserManagement()
-                                }) {
+                                                                    IconButton(onClick = onOpenUserManagement) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.Chat,
                                         contentDescription = "Chat e Comunidade"
@@ -285,18 +283,9 @@ fun AppsListScreen(
                                 AppsListOverflowMenu(
                                     expanded = showOverflowMenu,
                                     onExpandedChange = { showOverflowMenu = it },
-                                    onOpenSettings = {
-                                        isScreenActive = false
-                                        onOpenSettings()
-                                    },
-                                    onOpenVip = {
-                                        isScreenActive = false
-                                        onOpenVip()
-                                    },
-                                    onOpenUserManagement = {
-                                        isScreenActive = false
-                                        onOpenUserManagement()
-                                    },
+                                    onOpenSettings = onOpenSettings,
+                                    onOpenVip = onOpenVip,
+                                    onOpenUserManagement = onOpenUserManagement,
                                     onRefresh = onRefresh,
                                     onAbout = {
                                         showOverflowMenu = false
@@ -309,6 +298,7 @@ fun AppsListScreen(
                 }
             }
         ) { padding ->
+
             when {
                 loading && apps.isEmpty() -> {
                     Box(
