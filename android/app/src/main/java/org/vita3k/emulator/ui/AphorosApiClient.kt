@@ -1,447 +1,521 @@
-const express = require('express');
-const cors = require('cors');
-const axios = require('axios');
-const fs = require('fs');
-const path = require('path');
+package org.vita3k.emulator.ui
 
-const app = express();
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 
-app.get('/ping', (req, res) => {
-  res.status(200).send('CetusX API online');
-});
+data class UserProfileData(
+    val userId: String,
+    val nickname: String,
+    val displayName: String,
+    val avatarUrl: String,
+    val wallpaperId: String,
+    val isVip: Boolean,
+    val isSupporter: Boolean,
+    val isDev: Boolean,
+    val unlockedThemes: List<String>,
+    val bronzeTrophies: Int,
+    val silverTrophies: Int,
+    val goldTrophies: Int,
+    val platinumTrophies: Int,
+    val trophyXp: Int,
+    val trophyLevel: Int
+)
 
-app.use(cors());
-app.use(express.json());
+data class ChatGroupData(
+    val groupId: String,
+    val name: String,
+    val isPrivate: Boolean,
+    val category: String,
+    val password: String,
+    val memberCount: Int,
+    val maxMembers: Int,
+    val ownerNickname: String
+)
 
-const PORT = process.env.PORT || 3000;
-const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN || '';
-const DB_FILE = path.join(__dirname, 'db.json');
+data class ChatMessageData(
+    val id: String,
+    val senderId: String,
+    val senderNickname: String,
+    val senderDisplayName: String,
+    val isVip: Boolean,
+    val isSupporter: Boolean,
+    val isDev: Boolean,
+    val trophyLevel: Int,
+    val message: String,
+    val timestamp: Long
+)
 
-function calcTrophyXp(b, s, g, p) {
-  return (b || 0) * 15 + (s || 0) * 30 + (g || 0) * 90 + (p || 0) * 300;
-}
+data class VipFeedbackItem(
+    val id: String,
+    val userId: String,
+    val nickname: String,
+    val message: String,
+    val timestamp: Long,
+    val read: Boolean
+)
 
-function calcTrophyLevel(xp) {
-  if (!xp || xp <= 0) return 1;
-  return Math.min(100, Math.max(1, 1 + Math.floor(xp / 300)));
-}
+object AphorosApiClient {
+    private const val BASE_URL = "https://aphorosv-api" + ".onrender.com"
 
-function loadDB() {
-  try {
-    if (!fs.existsSync(DB_FILE)) {
-      const initial = { users: {}, payments: {}, friends: {}, groups: {}, messages: [], feedbacks: [] };
-      fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2));
-      return initial;
+    fun calculateTrophyXp(bronze: Int, silver: Int, gold: Int, platinum: Int): Int {
+        return (bronze * 15) + (silver * 30) + (gold * 90) + (platinum * 300)
     }
-    const parsed = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-    return {
-      users: parsed.users || {},
-      payments: parsed.payments || {},
-      friends: parsed.friends || {},
-      groups: parsed.groups || {},
-      messages: parsed.messages || [],
-      feedbacks: parsed.feedbacks || []
-    };
-  } catch (e) {
-    return { users: {}, payments: {}, friends: {}, groups: {}, messages: [], feedbacks: [] };
-  }
-}
 
-function saveDB(data) {
-  try {
-    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
-  } catch (e) {
-    console.error('Erro ao salvar DB:', e.message);
-  }
-}
-
-function ensureUser(db, userId) {
-  if (!db.users[userId]) {
-    db.users[userId] = {
-      userId,
-      nickname: '',
-      displayName: 'Jogador',
-      avatarUrl: '',
-      wallpaperId: 'default',
-      isVip: false,
-      isSupporter: false,
-      isDev: false,
-      unlockedThemes: [],
-      bronzeTrophies: 0,
-      silverTrophies: 0,
-      goldTrophies: 0,
-      platinumTrophies: 0,
-      trophyXp: 0,
-      trophyLevel: 1
-    };
-  }
-  const u = db.users[userId];
-  u.userId = userId;
-  u.trophyXp = calcTrophyXp(u.bronzeTrophies, u.silverTrophies, u.goldTrophies, u.platinumTrophies);
-  u.trophyLevel = calcTrophyLevel(u.trophyXp);
-  return u;
-}
-
-function generatePassword() {
-  return Math.random().toString(36).substring(2, 8).toUpperCase();
-}
-app.get('/', (req, res) => {
-  res.json({ status: 'online', service: 'CetusX API v1.1.0' });
-});
-
-app.get('/api/profile', (req, res) => {
-  const userId = String(req.query.userId || '').trim();
-  if (!userId) return res.status(400).json({ error: 'userId obrigatorio' });
-  const db = loadDB();
-  const user = ensureUser(db, userId);
-  saveDB(db);
-  res.json({ user });
-});
-
-app.post('/api/profile/update', (req, res) => {
-  const { userId, nickname, displayName, avatarUrl, wallpaperId } = req.body;
-  if (!userId) return res.status(400).json({ error: 'userId obrigatorio' });
-
-  const cleanNick = String(nickname || '').trim().replace(/^@+/, '');
-  if (cleanNick && !/^[a-zA-Z0-9_]{3,16}$/.test(cleanNick)) {
-    return res.status(400).json({ error: 'Use 3 a 16 letras, numeros ou _' });
-  }
-
-  const db = loadDB();
-  if (cleanNick) {
-    const lower = cleanNick.toLowerCase();
-    for (const [id, u] of Object.entries(db.users)) {
-      if (id !== userId && u.nickname && u.nickname.replace(/^@+/, '').toLowerCase() === lower) {
-        return res.status(400).json({ error: 'Este @nickname ja esta em uso' });
-      }
+    fun calculateTrophyLevel(xp: Int): Int {
+        if (xp <= 0) return 1
+        val level = 1 + (xp / 300)
+        return level.coerceIn(1, 100)
     }
-  }
 
-  const user = ensureUser(db, userId);
-  if (cleanNick) user.nickname = cleanNick;
-  if (displayName !== undefined && String(displayName).trim()) {
-    user.displayName = String(displayName).trim();
-  } else if (cleanNick && (!user.displayName || user.displayName === 'Jogador')) {
-    user.displayName = cleanNick;
-  }
-  if (avatarUrl !== undefined) user.avatarUrl = avatarUrl;
-  if (wallpaperId !== undefined) user.wallpaperId = wallpaperId;
-
-  saveDB(db);
-  res.json({ success: true, user });
-});
-
-app.post('/api/trophies/sync', (req, res) => {
-  const { userId, bronzeTrophies, silverTrophies, goldTrophies, platinumTrophies } = req.body;
-  if (!userId) return res.status(400).json({ error: 'userId obrigatorio' });
-
-  const db = loadDB();
-  const user = ensureUser(db, userId);
-  user.bronzeTrophies = Number(bronzeTrophies) || 0;
-  user.silverTrophies = Number(silverTrophies) || 0;
-  user.goldTrophies = Number(goldTrophies) || 0;
-  user.platinumTrophies = Number(platinumTrophies) || 0;
-  user.trophyXp = calcTrophyXp(user.bronzeTrophies, user.silverTrophies, user.goldTrophies, user.platinumTrophies);
-  user.trophyLevel = calcTrophyLevel(user.trophyXp);
-
-  saveDB(db);
-  res.json({ success: true, user });
-});
-
-app.post('/api/create-pix', async (req, res) => {
-  const { userId, planType = 'vip' } = req.body;
-  if (!userId) return res.status(400).json({ error: 'userId obrigatorio' });
-  if (!MP_ACCESS_TOKEN) return res.status(500).json({ error: 'Token Mercado Pago ausente' });
-
-  const prices = { vip: 5.00, supporter: 15.00, dev: 30.00 };
-  const amount = prices[planType] || 5.00;
-  const mpBase = ['https://api.mercadopago', 'com/v1/payments'].join('.');
-
-  try {
-    const idempotencyKey = `cetusx_${userId}_${Date.now()}`;
-    const response = await axios.post(
-      mpBase,
-      {
-        transaction_amount: amount,
-        description: `CetusX ${planType.toUpperCase()}`,
-        payment_method_id: 'pix',
-        payer: { email: 'jogador@cetusx.app' },
-        external_reference: `${userId}:${planType}`
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${MP_ACCESS_TOKEN}`,
-          'X-Idempotency-Key': idempotencyKey,
-          'Content-Type': 'application/json'
+    private suspend fun request(
+        endpoint: String,
+        method: String = "GET",
+        body: JSONObject? = null
+    ): JSONObject = withContext(Dispatchers.IO) {
+        val url = URL("$BASE_URL$endpoint")
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 30000
+            readTimeout = 30000
+            setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+            setRequestProperty("Accept", "application/json")
+            if (body != null) {
+                doOutput = true
+            }
         }
-      }
-    );
 
-    const payment = response.data;
-    const qrData = payment.point_of_interaction?.transaction_data || {};
-    const db = loadDB();
-    db.payments[payment.id] = {
-      userId,
-      planType,
-      status: payment.status,
-      createdAt: new Date().toISOString()
-    };
-    saveDB(db);
+        try {
+            if (body != null) {
+                OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+                    writer.write(body.toString())
+                    writer.flush()
+                }
+            }
 
-    res.json({
-      paymentId: String(payment.id),
-      status: payment.status,
-      qrCode: qrData.qr_code || '',
-      qrCodeBase64: qrData.qr_code_base64 || ''
-    });
-  } catch (err) {
-    res.status(500).json({ error: 'Falha ao gerar Pix' });
-  }
-});
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val responseText = stream?.use {
+                BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText()
+            } ?: "{}"
 
-app.get('/api/check-vip', async (req, res) => {
-  const userId = String(req.query.userId || '');
-  const paymentId = String(req.query.paymentId || '');
-  const db = loadDB();
-  const user = userId ? ensureUser(db, userId) : null;
-
-  if (user && (user.isVip || user.isSupporter || user.isDev)) {
-    return res.json({ paid: true, isVip: true, status: 'approved' });
-  }
-
-  if (!MP_ACCESS_TOKEN || !paymentId) {
-    return res.json({ paid: false, isVip: false, status: 'pending' });
-  }
-
-  const mpGetUrl = [`https://api.mercadopago`, `com/v1/payments/${paymentId}`].join('.');
-
-  try {
-    const response = await axios.get(mpGetUrl, {
-      headers: { Authorization: `Bearer ${MP_ACCESS_TOKEN}` }
-    });
-    const payment = response.data;
-    if (payment.status === 'approved' || payment.status === 'authorized') {
-      const saved = db.payments[paymentId] || {};
-      const uid = userId || saved.userId;
-      const plan = saved.planType || 'vip';
-      if (uid) {
-        const u = ensureUser(db, uid);
-        u.isVip = true;
-        if (plan === 'supporter' || plan === 'dev') u.isSupporter = true;
-        if (plan === 'dev') u.isDev = true;
-      }
-      saveDB(db);
-      return res.json({ paid: true, isVip: true, status: 'approved' });
+            val json = try {
+                JSONObject(responseText)
+            } catch (_: Exception) {
+                JSONObject().put("raw", responseText)
+            }
+            json.put("_httpCode", code)
+            json
+        } catch (e: Exception) {
+            JSONObject()
+                .put("error", e.message ?: "Erro de conexão")
+                .put("_httpCode", -1)
+        } finally {
+            conn.disconnect()
+        }
     }
-    res.json({ paid: false, isVip: false, status: payment.status });
-  } catch (e) {
-    res.json({ paid: false, isVip: false, status: 'error' });
-  }
-});
-app.get('/api/ranking', (req, res) => {
-  const db = loadDB();
-  const ranking = Object.keys(db.users)
-    .map((id) => ensureUser(db, id))
-    .filter((u) => u.nickname)
-    .sort((a, b) => b.trophyXp - a.trophyXp)
-    .slice(0, 100);
-  res.json({ ranking });
-});
+    private fun parseUserProfile(json: JSONObject): UserProfileData {
+        val bronze = json.optInt("bronzeTrophies", 0)
+        val silver = json.optInt("silverTrophies", 0)
+        val gold = json.optInt("goldTrophies", 0)
+        val platinum = json.optInt("platinumTrophies", 0)
+        val xp = if (json.has("trophyXp")) {
+            json.optInt("trophyXp", 0)
+        } else {
+            calculateTrophyXp(bronze, silver, gold, platinum)
+        }
+        val level = if (json.has("trophyLevel")) {
+            json.optInt("trophyLevel", 1).coerceIn(1, 100)
+        } else {
+            calculateTrophyLevel(xp)
+        }
 
-app.post('/api/friends/add', (req, res) => {
-  const { userId, targetNickname } = req.body;
-  if (!userId || !targetNickname) return res.status(400).json({ error: 'Informe o @nickname' });
+        val themesArray = json.optJSONArray("unlockedThemes") ?: JSONArray()
+        val themes = mutableListOf<String>()
+        for (i in 0 until themesArray.length()) {
+            themes.add(themesArray.optString(i))
+        }
 
-  const db = loadDB();
-  const clean = String(targetNickname).trim().replace(/^@+/, '').toLowerCase();
-  let targetId = null;
+        val isDev = json.optBoolean("isDev", false) || json.optBoolean("isDeveloperAccount", false)
+        val isVip = json.optBoolean("isVip", false) || isDev
+        val isSupporter = json.optBoolean("isSupporter", false) || isDev
 
-  for (const [id, u] of Object.entries(db.users)) {
-    if (u.nickname && u.nickname.replace(/^@+/, '').toLowerCase() === clean) {
-      targetId = id;
-      break;
+        return UserProfileData(
+            userId = json.optString("userId", ""),
+            nickname = json.optString("nickname", ""),
+            displayName = json.optString("displayName", json.optString("nickname", "Jogador")),
+            avatarUrl = json.optString("avatarUrl", ""),
+            wallpaperId = json.optString("wallpaperId", "default"),
+            isVip = isVip,
+            isSupporter = isSupporter,
+            isDev = isDev,
+            unlockedThemes = themes,
+            bronzeTrophies = bronze,
+            silverTrophies = silver,
+            goldTrophies = gold,
+            platinumTrophies = platinum,
+            trophyXp = xp,
+            trophyLevel = level
+        )
     }
-  }
 
-  if (!targetId) return res.status(404).json({ error: `Usuario @${clean} nao encontrado` });
-  if (targetId === userId) return res.status(400).json({ error: 'Voce nao pode adicionar a si mesmo' });
+    suspend fun getUserProfile(userId: String): UserProfileData? {
+        val encoded = URLEncoder.encode(userId, "UTF-8")
+        val res = request("/api/profile?userId=$encoded", "GET")
+        if (res.optInt("_httpCode") !in 200..299) return null
+        val userObj = res.optJSONObject("user") ?: res
+        return parseUserProfile(userObj)
+    }
 
-  if (!db.friends[userId]) db.friends[userId] = [];
-  if (!db.friends[targetId]) db.friends[targetId] = [];
-  if (!db.friends[userId].includes(targetId)) db.friends[userId].push(targetId);
-  if (!db.friends[targetId].includes(userId)) db.friends[targetId].push(userId);
+    suspend fun updateUserProfile(
+        userId: String,
+        nickname: String,
+        displayName: String,
+        avatarUrl: String = "",
+        wallpaperId: String = "default"
+    ): Result<UserProfileData> {
+        val payload = JSONObject()
+            .put("userId", userId)
+            .put("nickname", nickname)
+            .put("displayName", displayName)
+            .put("avatarUrl", avatarUrl)
+            .put("wallpaperId", wallpaperId)
 
-  saveDB(db);
-  res.json({ success: true, message: 'Amigo adicionado!' });
-});
+        val res = request("/api/profile/update", "POST", payload)
+        return if (res.optInt("_httpCode") in 200..299) {
+            val userObj = res.optJSONObject("user") ?: res
+            Result.success(parseUserProfile(userObj))
+        } else {
+            Result.failure(Exception(res.optString("error", "Falha ao atualizar perfil")))
+        }
+    }
 
-app.get('/api/friends', (req, res) => {
-  const userId = String(req.query.userId || '');
-  const db = loadDB();
-  const ids = db.friends[userId] || [];
-  const friends = ids.filter((id) => db.users[id]).map((id) => ensureUser(db, id));
-  res.json({ friends });
-});
+    suspend fun syncTrophies(
+        userId: String,
+        bronze: Int,
+        silver: Int,
+        gold: Int,
+        platinum: Int
+    ): Result<UserProfileData> {
+        val xp = calculateTrophyXp(bronze, silver, gold, platinum)
+        val level = calculateTrophyLevel(xp)
+        val payload = JSONObject()
+            .put("userId", userId)
+            .put("bronzeTrophies", bronze)
+            .put("silverTrophies", silver)
+            .put("goldTrophies", gold)
+            .put("platinumTrophies", platinum)
+            .put("trophyXp", xp)
+            .put("trophyLevel", level)
 
-app.post('/api/groups/create', (req, res) => {
-  const { ownerId, name, isPrivate = false, category = 'Geral' } = req.body;
-  if (!ownerId || !name || !String(name).trim()) {
-    return res.status(400).json({ error: 'Informe o nome do grupo' });
-  }
+        val res = request("/api/trophies/sync", "POST", payload)
+        return if (res.optInt("_httpCode") in 200..299) {
+            val userObj = res.optJSONObject("user") ?: res
+            Result.success(parseUserProfile(userObj))
+        } else {
+            Result.failure(Exception(res.optString("error", "Falha ao sincronizar troféus")))
+        }
+    }
 
-  const db = loadDB();
-  const owner = ensureUser(db, ownerId);
-  const groupId = `grp_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-  const maxMembers = isPrivate ? 11 : 121;
-  const password = isPrivate ? generatePassword() : '';
+    suspend fun createPixPayment(userId: String, planType: String = "vip"): JSONObject {
+        val payload = JSONObject()
+            .put("userId", userId)
+            .put("planType", planType)
+        return request("/api/create-pix", "POST", payload)
+    }
 
-  const group = {
-    groupId,
-    name: String(name).trim().slice(0, 40),
-    isPrivate: Boolean(isPrivate),
-    category: String(category || 'Geral').trim(),
-    password,
-    ownerId,
-    ownerNickname: owner.nickname || owner.displayName || 'Jogador',
-    members: [ownerId],
-    memberCount: 1,
-    maxMembers
-  };
+    suspend fun checkVipStatus(userId: String, paymentId: String = ""): JSONObject {
+        val encodedUser = URLEncoder.encode(userId, "UTF-8")
+        val encodedPay = URLEncoder.encode(paymentId, "UTF-8")
+        return request("/api/check-vip?userId=$encodedUser&paymentId=$encodedPay", "GET")
+    }
 
-  db.groups[groupId] = group;
-  saveDB(db);
-  res.json({ success: true, group });
-});
+    suspend fun getLeaderboard(): List<UserProfileData> {
+        val res = request("/api/ranking", "GET")
+        val arr = res.optJSONArray("ranking") ?: return emptyList()
+        val list = mutableListOf<UserProfileData>()
+        for (i in 0 until arr.length()) {
+            list.add(parseUserProfile(arr.getJSONObject(i)))
+        }
+        return list
+    }
 
-app.post('/api/groups/join', (req, res) => {
-  const { userId, groupId, password = '' } = req.body;
-  if (!userId || !groupId) return res.status(400).json({ error: 'Dados incompletos' });
+    suspend fun addFriendByNickname(userId: String, targetNickname: String): Result<String> {
+        val payload = JSONObject()
+            .put("userId", userId)
+            .put("targetNickname", targetNickname)
+        val res = request("/api/friends/add", "POST", payload)
+        return if (res.optInt("_httpCode") in 200..299) {
+            Result.success(res.optString("message", "Amigo adicionado!"))
+        } else {
+            Result.failure(Exception(res.optString("error", "Usuário não encontrado")))
+        }
+    }
 
-  const db = loadDB();
-  const group = db.groups[groupId];
-  if (!group) return res.status(404).json({ error: 'Grupo nao encontrado' });
+    suspend fun getFriendsList(userId: String): List<UserProfileData> {
+        val encoded = URLEncoder.encode(userId, "UTF-8")
+        val res = request("/api/friends?userId=$encoded", "GET")
+        val arr = res.optJSONArray("friends") ?: return emptyList()
+        val list = mutableListOf<UserProfileData>()
+        for (i in 0 until arr.length()) {
+            list.add(parseUserProfile(arr.getJSONObject(i)))
+        }
+        return list
+    }
+    suspend fun createGroup(
+        ownerId: String,
+        name: String,
+        isPrivate: Boolean,
+        category: String = ""
+    ): Result<ChatGroupData> {
+        val payload = JSONObject()
+            .put("ownerId", ownerId)
+            .put("name", name)
+            .put("isPrivate", isPrivate)
+            .put("category", category)
 
-  if (group.members.includes(userId)) {
-    return res.json({ success: true, message: 'Voce ja esta no grupo' });
-  }
+        val res = request("/api/groups/create", "POST", payload)
+        return if (res.optInt("_httpCode") in 200..299) {
+            val g = res.optJSONObject("group") ?: res
+            Result.success(
+                ChatGroupData(
+                    groupId = g.optString("groupId", ""),
+                    name = g.optString("name", name),
+                    isPrivate = g.optBoolean("isPrivate", isPrivate),
+                    category = g.optString("category", category),
+                    password = g.optString("password", ""),
+                    memberCount = g.optInt("memberCount", 1),
+                    maxMembers = g.optInt("maxMembers", if (isPrivate) 11 else 121),
+                    ownerNickname = g.optString("ownerNickname", "")
+                )
+            )
+        } else {
+            Result.failure(Exception(res.optString("error", "Erro ao criar grupo")))
+        }
+    }
 
-  if (group.isPrivate && group.password !== String(password).trim().toUpperCase()) {
-    return res.status(403).json({ error: 'Senha incorreta' });
-  }
+    suspend fun joinGroup(
+        userId: String,
+        groupId: String,
+        password: String = ""
+    ): Result<String> {
+        val payload = JSONObject()
+            .put("userId", userId)
+            .put("groupId", groupId)
+            .put("password", password)
 
-  if (group.members.length >= group.maxMembers) {
-    return res.status(400).json({ error: 'Grupo lotado' });
-  }
+        val res = request("/api/groups/join", "POST", payload)
+        return if (res.optInt("_httpCode") in 200..299) {
+            Result.success(res.optString("message", "Entrou no grupo!"))
+        } else {
+            Result.failure(Exception(res.optString("error", "Não foi possível entrar no grupo")))
+        }
+    }
 
-  group.members.push(userId);
-  group.memberCount = group.members.length;
-  saveDB(db);
-  res.json({ success: true, message: 'Entrou no grupo!' });
-});
+    suspend fun getPublicGroups(categoryFilter: String = ""): List<ChatGroupData> {
+        val encodedCat = URLEncoder.encode(categoryFilter, "UTF-8")
+        val res = request("/api/groups/public?category=$encodedCat", "GET")
+        val arr = res.optJSONArray("groups") ?: return emptyList()
+        val list = mutableListOf<ChatGroupData>()
+        for (i in 0 until arr.length()) {
+            val g = arr.getJSONObject(i)
+            list.add(
+                ChatGroupData(
+                    groupId = g.optString("groupId", ""),
+                    name = g.optString("name", ""),
+                    isPrivate = false,
+                    category = g.optString("category", "Geral"),
+                    password = "",
+                    memberCount = g.optInt("memberCount", 1),
+                    maxMembers = g.optInt("maxMembers", 121),
+                    ownerNickname = g.optString("ownerNickname", "")
+                )
+            )
+        }
+        return list
+    }
 
-app.get('/api/groups/public', (req, res) => {
-  const category = String(req.query.category || '').trim().toLowerCase();
-  const db = loadDB();
-  let groups = Object.values(db.groups).filter((g) => !g.isPrivate);
-  if (category && category !== 'todos' && category !== 'all') {
-    groups = groups.filter((g) => String(g.category || '').toLowerCase() === category);
-  }
-  const safeGroups = groups.map((g) => ({
-    ...g,
-    memberCount: (g.members || []).length
-  }));
-  res.json({ groups: safeGroups });
-});
+    suspend fun getUserGroups(userId: String): List<ChatGroupData> {
+        val encoded = URLEncoder.encode(userId, "UTF-8")
+        val res = request("/api/groups/mine?userId=$encoded", "GET")
+        val arr = res.optJSONArray("groups") ?: return emptyList()
+        val list = mutableListOf<ChatGroupData>()
+        for (i in 0 until arr.length()) {
+            val g = arr.getJSONObject(i)
+            val isPriv = g.optBoolean("isPrivate", false)
+            list.add(
+                ChatGroupData(
+                    groupId = g.optString("groupId", ""),
+                    name = g.optString("name", ""),
+                    isPrivate = isPriv,
+                    category = g.optString("category", ""),
+                    password = g.optString("password", ""),
+                    memberCount = g.optInt("memberCount", 1),
+                    maxMembers = g.optInt("maxMembers", if (isPriv) 11 else 121),
+                    ownerNickname = g.optString("ownerNickname", "")
+                )
+            )
+        }
+        return list
+    }
+    suspend fun sendChatMessage(
+        senderId: String,
+        targetId: String,
+        isGroup: Boolean,
+        message: String
+    ): Result<String> {
+        val payload = JSONObject()
+            .put("senderId", senderId)
+            .put("targetId", targetId)
+            .put("isGroup", isGroup)
+            .put("message", message)
 
-app.get('/api/groups/mine', (req, res) => {
-  const userId = String(req.query.userId || '');
-  const db = loadDB();
-  const groups = Object.values(db.groups)
-    .filter((g) => (g.members || []).includes(userId))
-    .map((g) => ({
-      ...g,
-      memberCount: (g.members || []).length
-    }));
-  res.json({ groups });
-});
-app.post('/api/chat/send', (req, res) => {
-  const { senderId, targetId, isGroup = false, message } = req.body;
-  if (!senderId || !targetId || !message || !String(message).trim()) {
-    return res.status(400).json({ error: 'Mensagem invalida' });
-  }
+        val res = request("/api/chat/send", "POST", payload)
+        return if (res.optInt("_httpCode") in 200..299) {
+            Result.success("Enviado")
+        } else {
+            Result.failure(Exception(res.optString("error", "Falha ao enviar mensagem")))
+        }
+    }
 
-  const db = loadDB();
-  const sender = ensureUser(db, senderId);
-  const msg = {
-    id: `${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-    senderId,
-    targetId,
-    isGroup: Boolean(isGroup),
-    senderNickname: sender.nickname || 'Jogador',
-    senderDisplayName: sender.displayName || sender.nickname || 'Jogador',
-    isVip: Boolean(sender.isVip),
-    isSupporter: Boolean(sender.isSupporter),
-    isDev: Boolean(sender.isDev),
-    trophyLevel: sender.trophyLevel || 1,
-    message: String(message).trim().slice(0, 500),
-    timestamp: Date.now()
-  };
+    suspend fun getChatMessages(
+        userId: String,
+        targetId: String,
+        isGroup: Boolean
+    ): List<ChatMessageData> {
+        val uEnc = URLEncoder.encode(userId, "UTF-8")
+        val tEnc = URLEncoder.encode(targetId, "UTF-8")
+        val res = request("/api/chat/messages?userId=$uEnc&targetId=$tEnc&isGroup=$isGroup", "GET")
+        val arr = res.optJSONArray("messages") ?: return emptyList()
+        val list = mutableListOf<ChatMessageData>()
+        for (i in 0 until arr.length()) {
+            val m = arr.getJSONObject(i)
+            val isDev = m.optBoolean("isDev", false)
+            list.add(
+                ChatMessageData(
+                    id = m.optString("id", ""),
+                    senderId = m.optString("senderId", ""),
+                    senderNickname = m.optString("senderNickname", ""),
+                    senderDisplayName = m.optString("senderDisplayName", ""),
+                    isVip = m.optBoolean("isVip", false) || isDev,
+                    isSupporter = m.optBoolean("isSupporter", false) || isDev,
+                    isDev = isDev,
+                    trophyLevel = m.optInt("trophyLevel", 1).coerceIn(1, 100),
+                    message = m.optString("message", ""),
+                    timestamp = m.optLong("timestamp", 0L)
+                )
+            )
+        }
+        return list
+    }
 
-  db.messages.push(msg);
-  if (db.messages.length > 2000) db.messages = db.messages.slice(-2000);
-  saveDB(db);
-  res.json({ success: true, message: msg });
-});
+    suspend fun sendVipFeedback(userId: String, nickname: String, message: String): Result<String> {
+        val payload = JSONObject()
+            .put("userId", userId)
+            .put("nickname", nickname)
+            .put("message", message)
 
-app.get('/api/chat/messages', (req, res) => {
-  const userId = String(req.query.userId || '');
-  const targetId = String(req.query.targetId || '');
-  const isGroup = String(req.query.isGroup || 'false') === 'true';
+        val res = request("/api/vip-feedback", "POST", payload)
+        return if (res.optInt("_httpCode") in 200..299) {
+            Result.success("Feedback enviado ao desenvolvedor!")
+        } else {
+            Result.failure(Exception(res.optString("error", "Erro ao enviar feedback")))
+        }
+    }
 
-  const db = loadDB();
-  const filtered = db.messages
-    .filter((m) => {
-      if (isGroup) return m.isGroup && m.targetId === targetId;
-      return !m.isGroup && ((m.senderId === userId && m.targetId === targetId) || (m.senderId === targetId && m.targetId === userId));
-    })
-    .slice(-100);
+    suspend fun getDevFeedbackInbox(devUserId: String = ""): List<VipFeedbackItem> {
+        val dEnc = URLEncoder.encode(devUserId, "UTF-8")
+        val res = request("/api/vip-feedbacks?devUserId=$dEnc", "GET")
+        val arr = res.optJSONArray("feedbacks") ?: return emptyList()
+        val list = mutableListOf<VipFeedbackItem>()
+        for (i in 0 until arr.length()) {
+            val item = arr.getJSONObject(i)
+            list.add(
+                VipFeedbackItem(
+                    id = item.optString("id", ""),
+                    userId = item.optString("userId", ""),
+                    nickname = item.optString("nickname", ""),
+                    message = item.optString("message", ""),
+                    timestamp = item.optLong("timestamp", 0L),
+                    read = item.optBoolean("read", false)
+                )
+            )
+        }
+        return list
+    }
 
-  res.json({ messages: filtered });
-});
+    private fun resolveUserId(context: Context): String {
+        val prefs = context.getSharedPreferences("cetusx_user", Context.MODE_PRIVATE)
+        return prefs.getString("userId", "") ?: ""
+    }
 
-app.post('/api/vip-feedback', (req, res) => {
-  const { userId, nickname, message } = req.body;
-  if (!message || !String(message).trim()) {
-    return res.status(400).json({ error: 'Digite uma mensagem' });
-  }
-  const db = loadDB();
-  const item = {
-    id: `${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-    userId: userId || '',
-    nickname: nickname || 'JogadorVIP',
-    message: String(message).trim().slice(0, 600),
-    timestamp: Date.now(),
-    read: false
-  };
-  db.feedbacks.unshift(item);
-  if (db.feedbacks.length > 200) db.feedbacks = db.feedbacks.slice(0, 200);
-  saveDB(db);
-  res.json({ success: true, feedback: item });
-});
+    private fun resolveNickname(context: Context): String {
+        val prefs = context.getSharedPreferences("cetusx_user", Context.MODE_PRIVATE)
+        return prefs.getString("nickname", "Jogador") ?: "Jogador"
+    }
 
-app.get('/api/vip-feedbacks', (req, res) => {
-  const db = loadDB();
-  res.json({ feedbacks: db.feedbacks || [] });
-});
+    data class VipPixResult(
+        val error: String? = null,
+        val qrCode: String = "",
+        val paymentId: String = ""
+    )
 
-app.post('/api/vip-feedback/delete', (req, res) => {
-  const { feedbackId } = req.body;
-  const db = loadDB();
-  db.feedbacks = (db.feedbacks || []).filter((f) => f.id !== feedbackId);
-  saveDB(db);
-  res.json({ success: true });
-});
+    suspend fun createVipPix(userId: String, planType: String = "vip"): VipPixResult {
+        val res = createPixPayment(userId, planType)
+        val err = res.optString("error", "").takeIf { it.isNotEmpty() }
+        return VipPixResult(
+            error = err,
+            qrCode = res.optString("qrCode", res.optString("qr_code", "")),
+            paymentId = res.optString("paymentId", res.optString("payment_id", ""))
+        )
+    }
 
-app.listen(PORT, () => {
-  console.log(`CetusX API v1.1.0 rodando na porta ${PORT}`);
-});
+    suspend fun createVipPix(context: Context, planType: String = "vip"): VipPixResult =
+        createVipPix(resolveUserId(context), planType)
+
+    suspend fun checkVipPayment(userId: String, paymentId: String = ""): Boolean {
+        val res = checkVipStatus(userId, paymentId)
+        return res.optBoolean("paid", false) || res.optBoolean("isVip", false)
+    }
+
+    suspend fun checkVipPayment(context: Context, paymentId: String = ""): Boolean =
+        checkVipPayment(resolveUserId(context), paymentId)
+
+    suspend fun deleteVipFeedback(context: Context, feedbackId: String): Boolean {
+        val uid = resolveUserId(context)
+        val payload = JSONObject().put("userId", uid).put("feedbackId", feedbackId)
+        val res = request("/api/vip-feedback/delete", "POST", payload)
+        return res.optInt("_httpCode") in 200..299
+    }
+
+    suspend fun deleteVipFeedback(feedbackId: String): Boolean {
+        val payload = JSONObject().put("feedbackId", feedbackId)
+        val res = request("/api/vip-feedback/delete", "POST", payload)
+        return res.optInt("_httpCode") in 200..299
+    }
+
+    suspend fun sendVipFeedback(context: Context, message: String): Boolean {
+        val uid = resolveUserId(context)
+        val nick = resolveNickname(context)
+        return sendVipFeedback(uid, nick, message).isSuccess
+    }
+
+    suspend fun sendVipFeedback(context: Context, nickname: String, message: String): Boolean {
+        val uid = resolveUserId(context)
+        return sendVipFeedback(uid, nickname, message).isSuccess
+    }
+
+    suspend fun getVipFeedbacks(devUserId: String = ""): List<VipFeedbackItem> =
+        getDevFeedbackInbox(devUserId)
+
+    suspend fun getVipFeedbacks(context: Context): List<VipFeedbackItem> =
+        getDevFeedbackInbox(resolveUserId(context))
+}
