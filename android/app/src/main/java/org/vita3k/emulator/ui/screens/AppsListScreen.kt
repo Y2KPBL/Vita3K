@@ -123,6 +123,7 @@ fun AppsListScreen(
         onOpenAbout = onOpenWelcomeScreen
     )
 }
+
 @Composable
 fun CetusHomeScreen(
     games: List<CetusGameItem>,
@@ -162,7 +163,6 @@ fun CetusHomeScreen(
             customWallpaperUri = uri
         }
     }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -209,10 +209,10 @@ fun CetusHomeScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                    imageVector = Icons.Default.Star,
                     contentDescription = "CetusX",
                     tint = Color.White,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(30.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -368,117 +368,107 @@ fun CetusHomeScreen(
                 }
             }
         }
-@Composable
-fun CetusHomeScreen(
-    games: List<CetusGameItem>,
-    performanceModeLabel: String,
-    onLaunchGame: (CetusGameItem) -> Unit,
-    onOpenPerformanceMenu: () -> Unit,
-    onOpenChat: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenVip: () -> Unit,
-    onOpenProfile: () -> Unit,
-    onOpenAbout: () -> Unit
-) {
-    val context = LocalContext.current
-    var customWallpaperUri by remember { mutableStateOf(CetusWallpaperManager.getWallpaperUri(context)) }
-    var customBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
-    var menuExpanded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(customWallpaperUri) {
-        customBitmap = withContext(Dispatchers.IO) {
-            customWallpaperUri?.let { uri ->
-                try {
-                    context.contentResolver.openInputStream(uri)?.use { stream ->
-                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                    }
-                } catch (_: Exception) {
-                    null
-                }
-            }
-        }
-    }
-
-    val wallpaperPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            CetusWallpaperManager.saveWallpaperUri(context, uri)
-            customWallpaperUri = uri
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF0D1318))
-    ) {
-        if (customBitmap != null) {
-            Image(
-                bitmap = customBitmap!!,
-                contentDescription = "Tema de fundo",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            Image(
-                painter = painterResource(id = R.drawable.theme_vip_kraken),
-                contentDescription = "Fundo padrão CetusX",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Black.copy(alpha = 0.45f),
-                            Color.Transparent,
-                            Color.Black.copy(alpha = 0.65f)
-                        )
-                    )
-                )
-        )
-
-        Row(
+        LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 14.dp)
-                .align(Alignment.TopCenter),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 22.dp),
+            contentPadding = PaddingValues(horizontal = 36.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                    contentDescription = "CetusX",
-                    tint = Color.White,
-                    modifier = Modifier.size(34.dp)
+            items(games, key = { it.titleId }) { game ->
+                CetusGameCard(
+                    game = game,
+                    onClick = { onLaunchGame(game) }
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "CetusX",
-                    color = Color.White,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Surface(
-                    onClick = onOpenPerformanceMenu,
-                    shape = CircleShape,
-                    color = Color(0xFF1E2933).copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
-                ) {
+            }
+        }
+    }
+}
+
+@Composable
+private fun CetusGameCard(
+    game: CetusGameItem,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .width(156.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = Color(0xFF182026).copy(alpha = 0.72f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f))
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF0E1419)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (game.iconBitmap != null) {
+                    Image(
+                        bitmap = game.iconBitmap,
+                        contentDescription = game.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
                     Text(
-                        text = performanceModeLabel,
-                        color = Color.White.copy(alpha = 0.92f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        text = game.title.take(2).uppercase(),
+                        color = Color.White.copy(alpha = 0.6f),
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = game.title,
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+object CetusWallpaperManager {
+    private const val PREFS_NAME = "cetusx_wallpaper_prefs"
+    private const val KEY_WALLPAPER_URI = "custom_wallpaper_uri"
+
+    fun saveWallpaperUri(context: Context, uri: Uri?) {
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: SecurityException) {
+            }
+        }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {
+            if (uri != null) {
+                putString(KEY_WALLPAPER_URI, uri.toString())
+            } else {
+                remove(KEY_WALLPAPER_URI)
+            }
+        }
+    }
+
+    fun getWallpaperUri(context: Context): Uri? {
+        val uriString = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_WALLPAPER_URI, null)
+        return uriString?.let { Uri.parse(it) }
+    }
+}
