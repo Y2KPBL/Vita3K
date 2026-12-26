@@ -68,7 +68,7 @@ fun AppsListScreen(
     actionResultMessage: String?,
     selectionMode: Boolean,
     selectedAppIds: Set<String>,
-    resolveAvailableActions: (AppInfo) -> List<AppAction>,
+    resolveAvailableActions: (AppInfo) -> Set<AppAction>,
     onAppSelected: (AppInfo) -> Unit,
     onRunAppAction: (AppInfo, AppAction) -> Unit,
     onPrepareAppActions: (AppInfo) -> Unit,
@@ -472,5 +472,97 @@ object CetusWallpaperManager {
         val uriString = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(KEY_WALLPAPER_URI, null)
         return uriString?.let { Uri.parse(it) }
+    }
+}
+data class AppInfo(
+    val titleId: String,
+    val title: String,
+    val version: String = "",
+    val category: String = "",
+    val iconPath: String? = null,
+    val lastPlayed: Long = 0L,
+    val compatState: Int = 0
+)
+
+enum class AppSortOption(val label: String) {
+    TITLE_ASC("A-Z"),
+    TITLE_DESC("Z-A"),
+    RECENT("Recentes"),
+    TITLE_ID("ID")
+}
+
+enum class AppViewMode {
+    GRID,
+    LIST
+}
+
+data class UpdateCheckResult(
+    val hasUpdate: Boolean = false,
+    val latestVersion: String = "",
+    val message: String = ""
+)
+
+@Composable
+fun AppIcon(
+    app: AppInfo,
+    modifier: Modifier = Modifier
+) {
+    val bitmap = remember(app.iconPath) {
+        app.iconPath?.let { path ->
+            try {
+                BitmapFactory.decodeFile(path)?.asImageBitmap()
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFF0E1419)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = app.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                text = app.title.take(2).uppercase(),
+                color = Color.White.copy(alpha = 0.6f),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+fun CompatBadge(
+    compatState: Int,
+    modifier: Modifier = Modifier
+) {
+    val (label, color) = when (compatState) {
+        1 -> "Jogável" to Color(0xFF4CAF50)
+        2 -> "In-Game" to Color(0xFFFFC107)
+        3 -> "Menu" to Color(0xFFFF9800)
+        else -> "Desconhecido" to Color.Gray
+    }
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = color.copy(alpha = 0.2f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.6f))
+    ) {
+        Text(
+            text = label,
+            color = color,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        )
     }
 }
