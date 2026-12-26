@@ -99,16 +99,20 @@ fun AppsListScreen(
     onOpenCustomConfig: (AppInfo) -> Unit,
     onCreateAppShortcut: (AppInfo) -> Unit
 ) {
-    val cetusGames = remember(apps) {
+        val cetusGames = remember(apps) {
         apps.map { app ->
             CetusGameItem(
                 titleId = app.titleId,
                 title = app.title,
                 iconBitmap = app.iconPath?.let { path ->
-    try {
-        BitmapFactory.decodeFile(path)?.asImageBitmap()
-    } catch (_: Exception) {
-        null
+                    try {
+                        BitmapFactory.decodeFile(path)?.asImageBitmap()
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+            )
+        }
     }
 
     CetusHomeScreen(
