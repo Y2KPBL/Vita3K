@@ -475,7 +475,7 @@ private fun VitaDbStoreScreen(
     var downloadingFileName by remember { mutableStateOf<String?>(null) }
     var downloadProgress by remember { mutableFloatStateOf(0f) }
 
-        fun downloadAndInstallVpk(
+            fun downloadAndInstallVpk(
         fileUrl: String,
         userAgent: String,
         contentDisposition: String?,
@@ -493,7 +493,7 @@ private fun VitaDbStoreScreen(
         downloadProgress = 0f
 
         scope.launch(Dispatchers.IO) {
-            var conn: HttpURLConnection? = null
+            var activeConn: HttpURLConnection? = null
             try {
                 val downloadDir = File(context.filesDir, "vitadb_downloads").apply { mkdirs() }
                 val outFile = File(downloadDir, fileName)
@@ -501,7 +501,43 @@ private fun VitaDbStoreScreen(
 
                 var currentUrl = fileUrl
                 var redirects = 0
-                while (redirects 
+                while (redirects in 0..9) {
+                    val c = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        instanceFollowRedirects = false
+                        connectTimeout = 30000
+                        readTimeout = 120000
+                        setRequestProperty("User-Agent", userAgent)
+                        setRequestProperty("Accept", "*/*")
+                        setRequestProperty("Accept-Encoding", "identity")
+                        if (!cookies.isNullOrEmpty()) {
+                            setRequestProperty("Cookie", cookies)
+                        }
+                    }
+                    val code = c.responseCode
+                    if (code in 300..399) {
+                        val location = c.getHeaderField("Location")
+                        c.disconnect()
+                        if (location.isNullOrEmpty()) {
+                            throw Exception("Redirecionamento inválido")
+                        }
+                        currentUrl = URL(URL(currentUrl), location).toString()
+                        redirects++
+                    } else {
+                        activeConn = c
+                        break
+                    }
+                }
+
+                val conn = activeConn ?: throw Exception("Muitos redirecionamentos")
+                if (conn.responseCode !in 200..299) {
+                    val errCode = conn.responseCode
+                    conn.disconnect()
+                    throw Exception("HTTP $errCode")
+                }
+
+                val totalBytes = conn.contentLength.toLong()
+                conn.inputStream.use { input ->
                     FileOutputStream(outFile).use { output ->
                         val buffer = ByteArray(16 * 1024)
                         var downloaded = 0L
@@ -509,7 +545,7 @@ private fun VitaDbStoreScreen(
                         while (input.read(buffer).also { read = it } != -1) {
                             output.write(buffer, 0, read)
                             downloaded += read
-                            if (totalBytes > 0) {
+                            if (totalBytes > 0L) {
                                 val prog = (downloaded.toFloat() / totalBytes).coerceIn(0f, 1f)
                                 withContext(Dispatchers.Main) { downloadProgress = prog }
                             }
@@ -517,7 +553,7 @@ private fun VitaDbStoreScreen(
                         output.flush()
                     }
                 }
-                activeConn.disconnect()
+                conn.disconnect()
 
                 withContext(Dispatchers.Main) {
                     downloadingFileName = null
@@ -534,7 +570,7 @@ private fun VitaDbStoreScreen(
                     context.startActivity(installIntent)
                 }
             } catch (e: Exception) {
-                conn?.disconnect()
+                activeConn?.disconnect()
                 withContext(Dispatchers.Main) {
                     downloadingFileName = null
                     Toast.makeText(
