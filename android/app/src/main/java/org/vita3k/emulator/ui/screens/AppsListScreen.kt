@@ -44,8 +44,12 @@ import androidx.core.content.edit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.vita3k.emulator.R
+import org.vita3k.emulator.data.AppInfo
 import org.vita3k.emulator.data.FirmwareInstallState
+import org.vita3k.emulator.data.UpdateCheckResult
 import org.vita3k.emulator.ui.viewmodel.AppAction
+import org.vita3k.emulator.ui.viewmodel.SortOption
+import org.vita3k.emulator.ui.viewmodel.ViewMode
 
 data class CetusGameItem(
     val titleId: String,
@@ -474,38 +478,11 @@ object CetusWallpaperManager {
         return uriString?.let { Uri.parse(it) }
     }
 }
-data class AppInfo(
-    val titleId: String,
-    val title: String,
-    val version: String = "",
-    val category: String = "",
-    val iconPath: String? = null,
-    val lastPlayed: Long = 0L,
-    val compatState: Int = 0
-)
-
-enum class AppSortOption(val label: String) {
-    TITLE_ASC("A-Z"),
-    TITLE_DESC("Z-A"),
-    RECENT("Recentes"),
-    TITLE_ID("ID")
-}
-
-enum class AppViewMode {
-    GRID,
-    LIST
-}
-
-data class UpdateCheckResult(
-    val hasUpdate: Boolean = false,
-    val latestVersion: String = "",
-    val message: String = ""
-)
-
 @Composable
 fun AppIcon(
     app: AppInfo,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp = 56.dp
 ) {
     val bitmap = remember(app.iconPath) {
         app.iconPath?.let { path ->
@@ -518,6 +495,7 @@ fun AppIcon(
     }
     Box(
         modifier = modifier
+            .size(size)
             .clip(RoundedCornerShape(10.dp))
             .background(Color(0xFF0E1419)),
         contentAlignment = Alignment.Center
@@ -542,24 +520,18 @@ fun AppIcon(
 
 @Composable
 fun CompatBadge(
-    compatState: Int,
+    app: AppInfo,
     modifier: Modifier = Modifier
 ) {
-    val (label, color) = when (compatState) {
-        1 -> "Jogável" to Color(0xFF4CAF50)
-        2 -> "In-Game" to Color(0xFFFFC107)
-        3 -> "Menu" to Color(0xFFFF9800)
-        else -> "Desconhecido" to Color.Gray
-    }
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = color.copy(alpha = 0.2f),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.6f))
+        color = Color(0xFF4CAF50).copy(alpha = 0.2f),
+        border = BorderStroke(1.dp, Color(0xFF4CAF50).copy(alpha = 0.6f))
     ) {
         Text(
-            text = label,
-            color = color,
+            text = "PS Vita",
+            color = Color(0xFF4CAF50),
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
