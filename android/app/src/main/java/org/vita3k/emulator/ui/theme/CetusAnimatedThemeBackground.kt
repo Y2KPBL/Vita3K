@@ -1,28 +1,28 @@
 package org.vita3k.emulator.ui.theme
 
-import android.graphics.Bitmap
-import android.media.MediaMetadataRetriever
-import android.net.Uri
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withContext
+import androidx.compose.ui.res.painterResource
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlin.random.Random
 import org.vita3k.emulator.R
 
 @Composable
@@ -30,73 +30,70 @@ fun CetusAnimatedThemeBackground(
     themeId: String,
     modifier: Modifier = Modifier
 ) {
-    val videoResId: Int? = remember(themeId) {
+    val imageResId: Int? = remember(themeId) {
         when (themeId) {
-            "theme_supporter_castaway_f" -> R.raw.theme_supporter_castaway_f
-            "theme_supporter_castaway_m" -> R.raw.theme_supporter_castaway_m
-            "theme_vip_kraken" -> R.raw.theme_vip_kraken
-            "theme_vip_orcas" -> R.raw.theme_vip_orcas
-            "theme_vip_sharks" -> R.raw.theme_vip_sharks
-            "theme_vip_sperm_whale" -> R.raw.theme_vip_sperm_whale
-            "theme_vip_whaler" -> R.raw.theme_vip_whaler
+            "theme_supporter_castaway_f" -> R.drawable.theme_supporter_castaway_f
+            "theme_supporter_castaway_m" -> R.drawable.theme_supporter_castaway_m
+            "theme_vip_kraken" -> R.drawable.theme_vip_kraken
+            "theme_vip_orcas" -> R.drawable.theme_vip_orcas
+            "theme_vip_sharks" -> R.drawable.theme_vip_sharks
+            "theme_vip_sperm_whale" -> R.drawable.theme_vip_sperm_whale
+            "theme_vip_whaler" -> R.drawable.theme_vip_whaler
             else -> null
         }
     }
 
-    if (videoResId == null) return
+    if (imageResId == null) return
 
-    val context = LocalContext.current
-    var currentFrame by remember(videoResId) { mutableStateOf<ImageBitmap?>(null) }
+    val infiniteTransition = rememberInfiniteTransition(label = "theme_bg_anim")
+    val progress by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 12000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "theme_progress"
+    )
 
-    LaunchedEffect(videoResId) {
-        val frames = withContext(Dispatchers.IO) {
-            val retriever = MediaMetadataRetriever()
-            val extracted = mutableListOf<ImageBitmap>()
-            try {
-                val uri = Uri.parse("android.resource://${context.packageName}/$videoResId")
-                retriever.setDataSource(context, uri)
-                val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                    ?.toLongOrNull() ?: 3000L
-                val maxDuration = durationMs.coerceAtMost(5000L)
-                val stepMs = 80L // ~12.5 FPS leves e fluidos para fundo
-                var timeMs = 0L
-                while (timeMs < maxDuration) {
-                    val bmp = retriever.getFrameAtTime(
-                        timeMs * 1000L,
-                        MediaMetadataRetriever.OPTION_CLOSEST
-                    )
-                    if (bmp != null) {
-                        val scaled = Bitmap.createScaledBitmap(bmp, 640, 360, true)
-                        if (scaled != bmp) bmp.recycle()
-                        extracted.add(scaled.asImageBitmap())
-                    }
-                    timeMs += stepMs
-                }
-            } catch (_: Exception) {
-            } finally {
-                runCatching { retriever.release() }
-            }
-            extracted
-        }
-
-        if (frames.isNotEmpty()) {
-            var index = 0
-            while (isActive) {
-                currentFrame = frames[index]
-                index = (index + 1) % frames.size
-                delay(80L)
-            }
+    val particles = remember(themeId) {
+        val random = Random(themeId.hashCode())
+        List(30) {
+            Triple(
+                random.nextFloat(),
+                random.nextFloat(),
+                2f + random.nextFloat() * 4f
+            )
         }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        currentFrame?.let { frame ->
-            Image(
-                bitmap = frame,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+        val zoom = 1.04f + 0.03f * sin(progress * 2f * PI.toFloat())
+        Image(
+            painter = painterResource(id = imageResId),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = zoom
+                    scaleY = zoom
+                }
+        )
+
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val angle = progress * 2f * PI.toFloat()
+            particles.forEachIndexed { i, (rx, ry, radius) ->
+                val y = ((ry - progress * (0.6f + (i % 3) * 0.3f)) % 1f + 1f) % 1f * h
+                val x = rx * w + sin(angle + i) * 14f
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.30f),
+                    radius = radius,
+                    center = Offset(x, y)
+                )
+            }
         }
 
         Box(
