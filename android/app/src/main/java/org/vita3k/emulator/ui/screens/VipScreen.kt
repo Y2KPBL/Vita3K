@@ -242,7 +242,7 @@ fun VipScreen(onBack: () -> Unit) {
                                             IconButton(
                                                 onClick = {
                                                     scope.launch {
-                                                        if (AphorosApiClient.deleteVipFeedback(item.id).isSuccess) {
+                                                    if (AphorosApiClient.deleteVipFeedback(item.id).isSuccess) {
                                                             devFeedbacks = devFeedbacks.filterNot { it.id == item.id }
                                                         }
                                                     }
