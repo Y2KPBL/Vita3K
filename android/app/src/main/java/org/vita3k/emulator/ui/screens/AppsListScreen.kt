@@ -5,9 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.webkit.URLUtil
 import android.webkit.CookieManager
+import android.webkit.URLUtil
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -66,12 +67,12 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-
 data class CetusGameItem(
     val titleId: String,
     val title: String,
     val iconBitmap: ImageBitmap?
 )
+
 @Composable
 fun AppsListScreen(
     apps: List<AppInfo>,
@@ -98,8 +99,8 @@ fun AppsListScreen(
     onSelectAllVisible: () -> Unit,
     onRunBatchDeleteSelected: () -> Unit,
     onDismissActionResult: () -> Unit,
-    onSearchChanged: (String) -> Unit,
-    onSortChanged: (SortOption) -> Unit,
+    onSearchChange: (String) -> Unit,
+    onSortChange: (SortOption) -> Unit,
     onViewModeToggle: () -> Unit,
     onCheckForUpdates: () -> Unit,
     onDismissUpdateCheckResult: () -> Unit,
@@ -198,7 +199,7 @@ private fun CetusHomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0D131B))
+            .background(Color(0xFF0E1318))
     ) {
         if (customBitmap != null) {
             Image(
@@ -332,6 +333,7 @@ private fun CetusHomeScreen(
                                 wallpaperPickerLauncher.launch(arrayOf("image/*"))
                             }
                         )
+
                         if (customWallpaperUri != null) {
                             DropdownMenuItem(
                                 text = { Text("Restaurar Tema Padrão", color = Color.LightGray) },
@@ -372,7 +374,6 @@ private fun CetusHomeScreen(
                         )
 
                         HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
-
                         DropdownMenuItem(
                             text = {
                                 Text(
@@ -468,14 +469,14 @@ private fun VitaDbStoreScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val vitaDbUrl = remember {
-        listOf("https://www.rinnegatamante", "eu/vitadb/#/").joinToString(".")
+        listOf("https://www.rinnegatamante", ".eu/vitadb/#/").joinToString("")
     }
 
     var pageProgress by remember { mutableIntStateOf(0) }
     var downloadingFileName by remember { mutableStateOf<String?>(null) }
     var downloadProgress by remember { mutableFloatStateOf(0f) }
 
-            fun downloadAndInstallVpk(
+    fun downloadAndInstallVpk(
         fileUrl: String,
         userAgent: String,
         contentDisposition: String?,
@@ -582,11 +583,10 @@ private fun VitaDbStoreScreen(
             }
         }
     }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0D131B))
+            .background(Color(0xFF0E1318))
             .statusBarsPadding()
     ) {
         Row(
@@ -658,14 +658,30 @@ private fun VitaDbStoreScreen(
                     settings.domStorageEnabled = true
                     settings.loadWithOverviewMode = true
                     settings.useWideViewPort = true
-                    webViewClient = WebViewClient()
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView?,
+                            request: WebResourceRequest?
+                        ): Boolean {
+                            val clickedUrl = request?.url?.toString() ?: return false
+                            if (clickedUrl.contains("get_hb_url.php") ||
+                                clickedUrl.endsWith(".vpk", ignoreCase = true) ||
+                                clickedUrl.endsWith(".zip", ignoreCase = true)
+                            ) {
+                                val ua = view?.settings?.userAgentString ?: "Mozilla/5.0 (Android; CetusX)"
+                                downloadAndInstallVpk(clickedUrl, ua, null, "application/octet-stream")
+                                return true
+                            }
+                            return false
+                        }
+                    }
                     webChromeClient = object : WebChromeClient() {
                         override fun onProgressChanged(view: WebView?, newProgress: Int) {
                             pageProgress = newProgress
                         }
                     }
                     setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
-    downloadAndInstallVpk(url, userAgent, contentDisposition, mimeType)
+                        downloadAndInstallVpk(url, userAgent, contentDisposition, mimeType)
                     }
                     loadUrl(vitaDbUrl)
                 }
