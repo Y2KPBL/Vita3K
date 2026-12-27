@@ -691,58 +691,89 @@ private fun SessionTab(
                         Text("Pesado", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                                                        var activeFpsBoost by remember { mutableStateOf(0) }
-                    val applyFpsBoost: (Int) -> Unit = { targetFps ->
-                        activeFpsBoost = targetFps
-                        settingsViewModel.update {
-                            disableSurfaceSync = true
-                            vSync = false
-                            asyncPipelineCompilation = true
-                            shaderCache = true
-                            textureCache = true
-                            turboMode = true
-                            cpuOpt = true
-                            highAccuracy = false
-                            validationLayer = false
-                        }
-                        org.vita3k.emulator.NativeLib.setTargetFps(targetFps)
-                        settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
-                            sessionViewModel.promoteOverlayToGameOverride(activity)
-                            if (restartRequired.isEmpty()) {
-                                sessionViewModel.showStatusMessage("⚡ FPS-Boost ($targetFps FPS) ativado!")
-                            } else {
-                                onNeedsRestart(restartRequired)
-                            }
-                        }
-                    }
+                                                                    val gameBoostPrefs = remember {
+                activity.getSharedPreferences("cetusx_game_fps_boost", android.content.Context.MODE_PRIVATE)
+            }
+            val currentTitleId = uiState.titleId
+            var activeFpsBoost by remember(currentTitleId) {
+                mutableStateOf(
+                    if (currentTitleId.isNotBlank()) gameBoostPrefs.getInt("boost_$currentTitleId", 0) else 0
+                )
+            }
 
-                    Text(
-                        text = if (activeFpsBoost > 0) "⚡ FPS-Boost Ativo: $activeFpsBoost FPS" else "⚡ FPS-Boost (1 Clique)",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (activeFpsBoost > 0) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurface
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf(65, 95, 125).forEach { fpsOption ->
-                            if (activeFpsBoost == fpsOption) {
-                                FilledTonalButton(
-                                    onClick = { applyFpsBoost(fpsOption) },
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text("$fpsOption FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            } else {
-                                OutlinedButton(
-                                    onClick = { applyFpsBoost(fpsOption) },
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text("$fpsOption FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
+            LaunchedEffect(currentTitleId, activeFpsBoost) {
+                val boostActive = activeFpsBoost > 0
+                org.vita3k.emulator.NativeLib.setTargetFps(activeFpsBoost)
+                org.vita3k.emulator.NativeLib.setSmartFrameSkip(boostActive)
+                org.vita3k.emulator.NativeLib.setVulkanHeavyPassSkip(boostActive)
+            }
+
+            val applyFpsBoost: (Int) -> Unit = { selectedFps ->
+                // Clicar no botão já ativo desliga o FPS-Boost para este jogo (volta para 0)
+                val targetFps = if (activeFpsBoost == selectedFps) 0 else selectedFps
+                activeFpsBoost = targetFps
+
+                if (currentTitleId.isNotBlank()) {
+                    gameBoostPrefs.edit().putInt("boost_$currentTitleId", targetFps).apply()
+                }
+
+                val boostActive = targetFps > 0
+                if (boostActive) {
+                    settingsViewModel.update {
+                        disableSurfaceSync = true
+                        vSync = false
+                        asyncPipelineCompilation = true
+                        shaderCache = true
+                        textureCache = true
+                        turboMode = true
+                        cpuOpt = true
+                        highAccuracy = false
+                        validationLayer = false
+                    }
+                }
+
+                org.vita3k.emulator.NativeLib.setTargetFps(targetFps)
+                org.vita3k.emulator.NativeLib.setSmartFrameSkip(boostActive)
+                org.vita3k.emulator.NativeLib.setVulkanHeavyPassSkip(boostActive)
+
+                settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
+                    sessionViewModel.promoteOverlayToGameOverride(activity)
+                    if (restartRequired.isEmpty()) {
+                        val msg = if (boostActive) "FPS-Boost ($targetFps FPS) ativo neste jogo!" else "FPS-Boost desligado neste jogo."
+                        sessionViewModel.showStatusMessage(msg)
+                    } else {
+                        onNeedsRestart(restartRequired)
+                    }
+                }
+            }
+
+            Text(
+                text = if (activeFpsBoost > 0) "⚡ FPS-Boost Ativo: $activeFpsBoost FPS (toque p/ desligar)" else "⚡ FPS-Boost (Individual por Jogo)",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = if (activeFpsBoost > 0) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurface
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(65, 95, 125).forEach { fpsOption ->
+                    if (activeFpsBoost == fpsOption) {
+                        FilledTonalButton(
+                            onClick = { applyFpsBoost(fpsOption) },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("$fpsOption FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { applyFpsBoost(fpsOption) },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("$fpsOption FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
+                }
+            }
 
           val vipPrefs = remember {
     activity.getSharedPreferences("aphoros_vip", android.content.Context.MODE_PRIVATE)
