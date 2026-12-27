@@ -744,37 +744,7 @@ private fun SessionTab(
                         }
                     }
 
-                    Text(
-                        text = if (activeFpsBoost > 0) "⚡ FPS-Boost Ativo: $activeFpsBoost FPS" else "⚡ FPS-Boost & Frame-Pacing (1 Clique)",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (activeFpsBoost > 0) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurface
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf(65, 95, 125).forEach { fpsOption ->
-                            if (activeFpsBoost == fpsOption) {
-                                FilledTonalButton(
-                                    onClick = { applyFpsBoost(fpsOption) },
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text("$fpsOption FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            } else {
-                                OutlinedButton(
-                                    onClick = { applyFpsBoost(fpsOption) },
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text("$fpsOption FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                        }
-                    }
-
-                                val vipPrefs = remember {
-            activity.getSharedPreferences("aphorosv_vip", android.content.Context.MODE_PRIVATE)
-        }
+                    
         val isVipUser = vipPrefs.getBoolean("is_vip", false) || vipPrefs.getBoolean("is_dev_mode", false)
         val applyVipFpsPreset: (Int) -> Unit = { targetFps ->
             if (!isVipUser) {
