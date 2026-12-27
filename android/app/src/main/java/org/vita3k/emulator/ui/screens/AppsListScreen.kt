@@ -114,7 +114,8 @@ fun AppsListScreen(
     onOpenUserManagement: () -> Unit = {},
     onOpenWelcomeScreen: () -> Unit = {},
     onOpenCustomConfig: (AppInfo) -> Unit = {},
-    onCreateAppShortcut: (AppInfo) -> Unit = {}
+    onCreateAppShortcut: (AppInfo) -> Unit = {},
+    onInstallVpkPath: (String) -> Unit = {}
 ) {
     val cetusGames = remember(apps) {
         apps.map { app ->
@@ -143,10 +144,12 @@ fun AppsListScreen(
         onOpenChat = onOpenUserManagement,
         onOpenSettings = onOpenSettings,
         onOpenVip = onOpenVip,
-        onOpenProfile = onOpenUserManagement,
-        onOpenAbout = onOpenWelcomeScreen
+                onOpenProfile = onOpenUserManagement,
+        onOpenAbout = onOpenWelcomeScreen,
+        onInstallVpkPath = onInstallVpkPath
     )
 }
+
 @Composable
 private fun CetusHomeScreen(
     games: List<CetusGameItem>,
@@ -158,7 +161,8 @@ private fun CetusHomeScreen(
     onOpenSettings: () -> Unit,
     onOpenVip: () -> Unit,
     onOpenProfile: () -> Unit,
-    onOpenAbout: () -> Unit
+    onOpenAbout: () -> Unit,
+    onInstallVpkPath: (String) -> Unit
 ) {
     val context = LocalContext.current
     var customWallpaperUri by remember { mutableStateOf(CetusWallpaperManager.getWallpaperUri(context)) }
@@ -190,10 +194,11 @@ private fun CetusHomeScreen(
     }
 
     if (showVitaDbStore) {
-        VitaDbStoreScreen(
-            onClose = { showVitaDbStore = false }
-        )
-        return
+    VitaDbStoreScreen(
+        onClose = { showVitaDbStore = false },
+        onInstallVpkPath = onInstallVpkPath
+    )
+    return
     }
 
     Box(
@@ -464,7 +469,8 @@ private fun CetusHomeScreen(
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun VitaDbStoreScreen(
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onInstallVpkPath: (String) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -556,25 +562,11 @@ private fun VitaDbStoreScreen(
                 }
                 conn.disconnect()
 
-                                withContext(Dispatchers.Main) {
+                                                withContext(Dispatchers.Main) {
                     downloadingFileName = null
-                    Toast.makeText(
-                        context,
-                        "Download concluído! Instalando $fileName...",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    val installIntent = context.packageManager
-                        .getLaunchIntentForPackage(context.packageName)
-                        ?.apply {
-                            action = Intent.ACTION_VIEW
-                            putExtra("vpk_path", outFile.absolutePath)
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                        }
-                    if (installIntent != null) {
-                        context.startActivity(installIntent)
-                    }
                     onClose()
-                }
+                    onInstallVpkPath(outFile.absolutePath)
+                                                }
             } catch (e: Exception) {
                 activeConn?.disconnect()
                 withContext(Dispatchers.Main) {
