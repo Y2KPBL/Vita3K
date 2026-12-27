@@ -34,7 +34,6 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
     private val _allApps = mutableListOf<AppInfo>()
     val apps = mutableStateListOf<AppInfo>()
     private val _selectedAppIds = mutableStateListOf<String>()
-    // Stable snapshot of selected IDs avoids .toSet() allocation on every recomposition.
     val selectedAppIds: Set<String> by derivedStateOf { _selectedAppIds.toHashSet() }
 
     private val availableActionsByTitleId = mutableStateMapOf<String, Set<AppAction>>()
@@ -68,7 +67,7 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
     var updateCheckResult by mutableStateOf<UpdateCheckResult?>(null)
         private set
 
-    // --- App info dialog ---
+    // App info dialog
     var infoDialogApp by mutableStateOf<AppInfo?>(null)
         private set
     var infoAppInstallSizeBytes by mutableStateOf(-1L)
@@ -84,6 +83,7 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
             initialized = success
             if (success) {
                 firmwareInstallState = AppRepository.getFirmwareInstallState()
+                AppRepository.refreshAppsList()
                 loadApps()
                 startCompatibilitySync()
                 startUpdateCheckIfEnabled()
@@ -91,7 +91,6 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
             loading = false
         }
     }
-
     fun refreshAppsList(syncCompatibility: Boolean = false) {
         if (!initialized) return
         viewModelScope.launch {
@@ -111,6 +110,7 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             loading = true
             firmwareInstallState = AppRepository.getFirmwareInstallState()
+            AppRepository.refreshAppsList()
             loadApps()
             loading = false
         }
@@ -138,8 +138,6 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
         updateCheckResult = null
     }
 
-    // Returns the actions available for a title, defaulting to emptySet() until the
-    // async fetch completes (prevents showing all actions as enabled before data arrives).
     fun getAvailableActions(titleId: String): Set<AppAction> {
         return availableActionsByTitleId[titleId] ?: emptySet()
     }
@@ -178,7 +176,6 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
         _selectedAppIds.clear()
         _selectedAppIds.addAll(apps.map { it.titleId })
     }
-
     fun runBatchDeleteSelected() {
         if (!initialized || actionInProgress || _selectedAppIds.isEmpty()) return
 
@@ -193,10 +190,11 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
             refreshAppsList()
             _selectedAppIds.clear()
             selectionMode = false
-            if (successCount == selected.size)
+            if (successCount == selected.size) {
                 qty(R.plurals.batch_delete_success, successCount, successCount)
-            else
+            } else {
                 str(R.string.batch_delete_partial, successCount, selected.size)
+            }
         }
     }
 
@@ -228,8 +226,7 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun checkForUpdates(manual: Boolean = true) {
-    return
-    if (updateCheckInProgress) {
+        if (updateCheckInProgress) {
             if (manual) {
                 updateCheckResult = UpdateCheckResult(
                     status = UpdateCheckStatus.Failed,
@@ -247,7 +244,7 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
                     appVersion = appVersion,
                     officialBuild = NativeLib.isOfficialBuild()
                 )
-                if (manual || result.status == UpdateCheckStatus.UpdateAvailable || result.status == UpdateCheckStatus.CustomBuildCanUpdate) {
+                if (manual || result.status == UpdateCheckStatus.UpdateAvailable || result.status == UpdateCheckStatus.UpdateRequired) {
                     updateCheckResult = result
                 }
             } catch (cancelled: CancellationException) {
@@ -256,7 +253,7 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
                 if (manual) {
                     updateCheckResult = UpdateCheckResult(
                         status = UpdateCheckStatus.Failed,
-                        message = str(R.string.install_error_generic, e.message ?: ""),
+                        message = str(R.string.updates_error_generic, e.message ?: ""),
                         currentDisplayVersion = appVersion
                     )
                 }
@@ -265,7 +262,6 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
             }
         }
     }
-
     private fun runActionWithProgress(block: suspend () -> String) {
         actionInProgress = true
         viewModelScope.launch {
@@ -341,5 +337,4 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
         apps.clear()
         apps.addAll(sorted)
     }
-
 }
