@@ -691,7 +691,7 @@ private fun SessionTab(
                         Text("Pesado", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                                    var activeFpsBoost by remember { mutableIntStateOf(0) }
+                                                        var activeFpsBoost by remember { mutableIntStateOf(0) }
                     val applyFpsBoost: (Int) -> Unit = { targetFps ->
                         activeFpsBoost = targetFps
                         settingsViewModel.update {
@@ -709,9 +709,37 @@ private fun SessionTab(
                         settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
                             sessionViewModel.promoteOverlayToGameOverride(activity)
                             if (restartRequired.isEmpty()) {
-                                sessionViewModel.showStatusMessage("⚡ FPS-Boost ($targetFps FPS) & Frame-Pacing ativados!")
+                                sessionViewModel.showStatusMessage("⚡ FPS-Boost ($targetFps FPS) ativado!")
                             } else {
                                 onNeedsRestart(restartRequired)
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = if (activeFpsBoost > 0) "⚡ FPS-Boost Ativo: $activeFpsBoost FPS" else "⚡ FPS-Boost (1 Clique)",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (activeFpsBoost > 0) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurface
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(65, 95, 125).forEach { fpsOption ->
+                            if (activeFpsBoost == fpsOption) {
+                                FilledTonalButton(
+                                    onClick = { applyFpsBoost(fpsOption) },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("$fpsOption FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { applyFpsBoost(fpsOption) },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("$fpsOption FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                             }
                         }
                     }
