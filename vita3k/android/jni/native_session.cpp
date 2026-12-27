@@ -190,5 +190,17 @@ JNIEXPORT void JNICALL
 Java_org_vita3k_emulator_NativeLib_setTargetFps(JNIEnv *, jclass, jint fps) {
     cetusx_set_target_fps(static_cast<int>(fps));
 }
+void cetusx_set_smart_frameskip(bool enabled);
+void cetusx_set_vulkan_heavy_pass_skip(bool enabled);
+
+JNIEXPORT void JNICALL
+Java_org_vita3k_emulator_NativeLib_setSmartFrameSkip(JNIEnv *, jclass, jboolean enabled) {
+    cetusx_set_smart_frameskip(enabled == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
+Java_org_vita3k_emulator_NativeLib_setVulkanHeavyPassSkip(JNIEnv *, jclass, jboolean enabled) {
+    cetusx_set_vulkan_heavy_pass_skip(enabled == JNI_TRUE);
+}
 
 } // extern "C"
