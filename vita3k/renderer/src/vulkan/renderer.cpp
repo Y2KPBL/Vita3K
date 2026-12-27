@@ -54,6 +54,15 @@ extern "C" void cetusx_set_vulkan_heavy_pass_skip(bool enabled) {
 bool cetusx_is_vulkan_heavy_pass_skip_enabled() {
     return g_cetusx_vulkan_skip_heavy.load(std::memory_order_relaxed);
 }
+static std::atomic<int> g_cetusx_trim_memory_level{ 0 };
+
+extern "C" void cetusx_vulkan_trim_memory(bool aggressive) {
+    g_cetusx_trim_memory_level.store(aggressive ? 2 : 1, std::memory_order_relaxed);
+}
+
+int cetusx_consume_vulkan_trim_level() {
+    return g_cetusx_trim_memory_level.exchange(0, std::memory_order_relaxed);
+}
 
 #ifdef __APPLE__
 #include <MoltenVK/mvk_vulkan.h>
