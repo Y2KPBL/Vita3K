@@ -45,6 +45,36 @@ static std::atomic<int> g_vip_target_fps{ 0 };
 extern "C" void cetusx_set_target_fps(int fps) {
     g_vip_target_fps.store(fps, std::memory_order_relaxed);
 }
+static std::atomic<bool> g_cetusx_smart_frameskip{ false };
+static std::atomic<int> g_cetusx_consecutive_skips{ 0 };
+static auto g_cetusx_last_frame_time = std::chrono::steady_clock::now();
+constexpr int CETUSX_MAX_CONSECUTIVE_SKIPS = 2;
+
+extern "C" void cetusx_set_smart_frameskip(bool enabled) {
+    g_cetusx_smart_frameskip.store(enabled, std::memory_order_relaxed);
+    g_cetusx_consecutive_skips.store(0, std::memory_order_relaxed);
+}
+
+static bool cetusx_should_skip_frame(int target_fps) {
+    if (!g_cetusx_smart_frameskip.load(std::memory_order_relaxed) || target_fps <= 0) {
+        return false;
+    }
+
+    auto now = std::chrono::steady_clock::now();
+    double elapsed_ms = std::chrono::duration<double, std::milli>(now - g_cetusx_last_frame_time).count();
+    double budget_ms = 1000.0 / static_cast<double>(target_fps);
+
+    if (elapsed_ms > (budget_ms + 2.0) && g_cetusx_consecutive_skips.load(std::memory_order_relaxed) < CETUSX_MAX_CONSECUTIVE_SKIPS) {
+        g_cetusx_consecutive_skips.fetch_add(1, std::memory_order_relaxed);
+        g_cetusx_last_frame_time = now;
+        return true;
+    }
+
+    g_cetusx_consecutive_skips.store(0, std::memory_order_relaxed);
+    g_cetusx_last_frame_time = now;
+    return false;
+}
+
 
 static int current_vblank_rate(const DisplayState &display) {
     const int rate = display.vblank_rate.load();
@@ -144,12 +174,10 @@ SceInt32 wait_vblank_start(EmuEnvState &emuenv, ThreadState &thread, int count, 
     if (!event)
         return SCE_KERNEL_ERROR_UNKNOWN_EVENT_ID;
     // A wait in a callback goes one level deeper and starts from the base of the wait around it
-    uint32_t &depth = thread.display_waits.depth;
-    auto &bases = thread.display_waits.bases;
+    uint64_t &depth = thread.display.waits.depth;
+    auto &bases = thread.display.waits.bases;
     const uint64_t base = bases[std::min<size_t>(depth, std::size(bases) - 1)];
     ++depth;
-    if (depth < std::size(bases))
-        bases[depth] = bases[depth - 1];
     SceInt32 result;
     uint64_t now;
     do {
@@ -171,6 +199,21 @@ SceInt32 wait_until_vblank(EmuEnvState &emuenv, ThreadState &thread, uint64_t ta
             return result;
     }
     return SCE_KERNEL_OK;
+}
+
+void set_next_rendered_frame(EmuEnvState &emuenv, const DisplayFrameInfo &frame, const bool next_vblank) {
+    // Order the lock the vblank thread counts in, as the vblank the frame is shown at stays exact
+    const std::lock_guard<std::mutex> lock(emuenv.display.display_info_mutex);
+    emuenv.display.next_rendered_frame = frame;
+    emuenv.display.last_setframe_vblank_count = emuenv.display.vblank_count + (next_vblank ? 1 : 0);
+
+    const int target_fps = g_vip_target_fps.load(std::memory_order_relaxed);
+    if (cetusx_should_skip_frame(target_fps)) {
+        emuenv.renderer->should_display = false;
+        return;
+    }
+
+    emuenv.renderer->should_display = true;
 }
 
 void set_next_rendered_frame(EmuEnvState &emuenv, const DisplayFrameInfo &frame, const bool next_vblank) {
