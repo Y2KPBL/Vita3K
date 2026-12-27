@@ -47,10 +47,6 @@ extern "C" void cetusx_set_target_fps(int fps) {
 }
 
 static int current_vblank_rate(const DisplayState &display) {
-    const int vip_fps = g_vip_target_fps.load(std::memory_order_relaxed);
-    if (vip_fps > 0) {
-        return std::clamp(vip_fps, MIN_VBLANK_RATE, MAX_VBLANK_RATE);
-    }
     const int rate = display.vblank_rate.load();
     return std::clamp(rate > 0 ? rate : display.host_refresh_rate.load(), MIN_VBLANK_RATE, MAX_VBLANK_RATE);
 }
@@ -125,10 +121,14 @@ static void vblank_sync_thread(EmuEnvState &emuenv) {
             if (const SimpleEventRef event = emuenv.kernel.kernel_objects.find<SimpleEvent>(display.vblank_event))
                 event->pulse_and_notify(VBLANK_EVENT_BIT, 0);
         }
-        const auto time_ms = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-        const int64_t micro_per_frame = 1000000LL / rate;
-        const auto time_left = micro_per_frame - (time_ms % micro_per_frame);
-        std::this_thread::sleep_for(std::chrono::microseconds(time_left));
+                const int target_fps = g_vip_target_fps.load(std::memory_order_relaxed);
+        const int effective_pacing_fps = (target_fps > 0) ? target_fps : rate;
+        const auto now_us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        const int64_t micro_per_frame = 1000000LL / effective_pacing_fps;
+        const int64_t time_left = micro_per_frame - (now_us % micro_per_frame);
+        if (time_left > 500) {
+            std::this_thread::sleep_for(std::chrono::microseconds(time_left - 250));
+        }
     }
 }
 
