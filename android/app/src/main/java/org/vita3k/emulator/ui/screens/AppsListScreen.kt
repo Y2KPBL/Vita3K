@@ -117,9 +117,25 @@ fun AppsListScreen(
     onCreateAppShortcut: (AppInfo) -> Unit = {},
         onInstallVpkPath: (String) -> Unit = {}
 ) {
-        LaunchedEffect(Unit, initialized) {
-        onRefresh()
+            val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                onRefresh()
+            }
         }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(initialized) {
+        onRefresh()
+        if (initialized) {
+            kotlinx.coroutines.delay(400L)
+            onRefresh()
+        }
+    }
+
 
     val cetusGames = remember(apps) {
         apps.map { app ->
