@@ -43,6 +43,17 @@
 #include <string_view>
 #include <unordered_set>
 #include <vector>
+#include <atomic>
+
+static std::atomic<bool> g_cetusx_vulkan_skip_heavy{ false };
+
+extern "C" void cetusx_set_vulkan_heavy_pass_skip(bool enabled) {
+    g_cetusx_vulkan_skip_heavy.store(enabled, std::memory_order_relaxed);
+}
+
+bool cetusx_is_vulkan_heavy_pass_skip_enabled() {
+    return g_cetusx_vulkan_skip_heavy.load(std::memory_order_relaxed);
+}
 
 #ifdef __APPLE__
 #include <MoltenVK/mvk_vulkan.h>
