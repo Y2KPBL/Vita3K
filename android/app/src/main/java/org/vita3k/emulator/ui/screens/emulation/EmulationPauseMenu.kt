@@ -180,17 +180,17 @@ private fun EmulationPauseMenu(
         controlsVisibilityState.targetState = uiState.isEditingControls
     }
 
-    LaunchedEffect(uiState.titleId) {
+        LaunchedEffect(uiState.titleId) {
         if (uiState.titleId.isBlank()) return@LaunchedEffect
         var lastAggressiveCleanupMs = 0L
         while (true) {
-            delay(3000L)
+            delay(2500L)
             val rssMb = withContext(Dispatchers.IO) {
                 NativeLib.getProcessRssMb()
             }
-            if (rssMb >= 1700) {
+            if (rssMb >= 1100) {
                 val now = System.currentTimeMillis()
-                val aggressive = rssMb >= 1850 && (now - lastAggressiveCleanupMs) >= 15000L
+                val aggressive = rssMb >= 1350 && (now - lastAggressiveCleanupMs) >= 10000L
                 if (aggressive) {
                     lastAggressiveCleanupMs = now
                 }
@@ -877,14 +877,14 @@ private fun SessionTab(
                     }
                 }
 
-                val ramWarning = currentRamMb >= 1700
+                val ramWarning = currentRamMb >= 1100
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (ramWarning) "⚠️ RAM: ${currentRamMb} MB (Auto-Limpeza Ativa)" else "🧠 RAM em uso: ${currentRamMb} MB / 1700 MB",
+                        text = if (ramWarning) "⚠️ RAM: ${currentRamMb} MB (Auto-Limpeza Ativa)" else "🧠 RAM em uso: ${currentRamMb} MB / 1100 MB",
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = if (ramWarning) Color(0xFFFFB74D) else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
