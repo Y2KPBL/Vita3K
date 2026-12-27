@@ -228,7 +228,9 @@ JNIEXPORT jint JNICALL
 Java_org_vita3k_emulator_NativeLib_performRamCleanup(JNIEnv *env, jclass clazz, jboolean aggressive) {
     const jint before_mb = Java_org_vita3k_emulator_NativeLib_getProcessRssMb(env, clazz);
     cetusx_vulkan_trim_memory(aggressive == JNI_TRUE);
-    malloc_trim(0);
+#ifdef M_PURGE
+    mallopt(M_PURGE, 0);
+#endif
     const jint after_mb = Java_org_vita3k_emulator_NativeLib_getProcessRssMb(env, clazz);
     const jint freed_mb = before_mb - after_mb;
     return freed_mb > 0 ? freed_mb : 0;
