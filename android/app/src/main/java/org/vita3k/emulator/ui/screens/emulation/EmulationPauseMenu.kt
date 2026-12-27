@@ -73,6 +73,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.vita3k.emulator.Emulator
 import org.vita3k.emulator.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.vita3k.emulator.NativeLib
 import org.vita3k.emulator.data.RestartRequiredSetting
 import org.vita3k.emulator.ui.components.OverlayEditorPalette
 import org.vita3k.emulator.ui.rememberConnectedGamepads
@@ -163,7 +169,7 @@ private fun EmulationPauseMenu(
         }
     }
 
-    LaunchedEffect(uiState.showMenu) {
+        LaunchedEffect(uiState.showMenu) {
         if (uiState.showMenu) {
             selectedTab = PauseMenuTab.Session
         }
@@ -172,6 +178,29 @@ private fun EmulationPauseMenu(
 
     LaunchedEffect(uiState.isEditingControls) {
         controlsVisibilityState.targetState = uiState.isEditingControls
+    }
+
+    LaunchedEffect(uiState.titleId) {
+        if (uiState.titleId.isBlank()) return@LaunchedEffect
+        var lastAggressiveCleanupMs = 0L
+        while (true) {
+            delay(3000L)
+            val rssMb = withContext(Dispatchers.IO) {
+                NativeLib.getProcessRssMb()
+            }
+            if (rssMb >= 1700) {
+                val now = System.currentTimeMillis()
+                val aggressive = rssMb >= 1850 && (now - lastAggressiveCleanupMs) >= 15000L
+                if (aggressive) {
+                    lastAggressiveCleanupMs = now
+                }
+                withContext(Dispatchers.IO) {
+                    System.gc()
+                    Runtime.getRuntime().gc()
+                    NativeLib.performRamCleanup(aggressive)
+                }
+            }
+        }
     }
 
     val hostVisible = menuVisibilityState.currentState ||
@@ -807,6 +836,7 @@ private fun SessionTab(
             }
         }
 
+
         Text(
             text = if (isVipUser) "⭐ Presets de FPS VIP (Por Jogo)" else "🔒 Presets de FPS (Exclusivo VIP)",
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
@@ -828,15 +858,58 @@ private fun SessionTab(
             ) {
                 Text("60 FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            OutlinedButton(
-                onClick = { applyVipFpsPreset(90) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("90 FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                OutlinedButton(
+                        onClick = { applyVipFpsPreset(90) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("90 FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+
+                val ramScope = rememberCoroutineScope()
+                var currentRamMb by remember { mutableStateOf(0) }
+                LaunchedEffect(Unit) {
+                    while (true) {
+                        currentRamMb = withContext(Dispatchers.IO) {
+                            NativeLib.getProcessRssMb()
+                        }
+                        delay(2000L)
+                    }
+                }
+
+                val ramWarning = currentRamMb >= 1700
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (ramWarning) "⚠️ RAM: ${currentRamMb} MB (Auto-Limpeza Ativa)" else "🧠 RAM em uso: ${currentRamMb} MB / 1700 MB",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (ramWarning) Color(0xFFFFB74D) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            ramScope.launch {
+                                val freed = withContext(Dispatchers.IO) {
+                                    System.gc()
+                                    Runtime.getRuntime().gc()
+                                    NativeLib.performRamCleanup(true)
+                                }
+                                currentRamMb = withContext(Dispatchers.IO) {
+                                    NativeLib.getProcessRssMb()
+                                }
+                                sessionViewModel.showStatusMessage("RAM otimizada! (${freed} MB liberados • Atual: ${currentRamMb} MB)")
+                            }
+                        }
+                    ) {
+                        Text("Limpar RAM", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
- }
-        }      
+        
         CustomConfigSection(
             settingsLoaded = settingsLoaded,
             hasCustomConfig = settingsViewModel.hasCustomConfig,
