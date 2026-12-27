@@ -691,7 +691,7 @@ private fun SessionTab(
                         Text("Pesado", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                                                        var activeFpsBoost by remember { mutableIntStateOf(0) }
+                                                        var activeFpsBoost by remember { mutableStateOf(0) }
                     val applyFpsBoost: (Int) -> Unit = { targetFps ->
                         activeFpsBoost = targetFps
                         settingsViewModel.update {
@@ -744,7 +744,9 @@ private fun SessionTab(
                         }
                     }
 
-                    
+          val vipPrefs = remember {
+    activity.getSharedPreferences("aphoros_vip", android.content.Context.MODE_PRIVATE)
+          }
         val isVipUser = vipPrefs.getBoolean("is_vip", false) || vipPrefs.getBoolean("is_dev_mode", false)
         val applyVipFpsPreset: (Int) -> Unit = { targetFps ->
             if (!isVipUser) {
