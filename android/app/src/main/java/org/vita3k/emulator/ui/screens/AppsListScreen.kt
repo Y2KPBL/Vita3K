@@ -556,19 +556,24 @@ private fun VitaDbStoreScreen(
                 }
                 conn.disconnect()
 
-                withContext(Dispatchers.Main) {
+                                withContext(Dispatchers.Main) {
                     downloadingFileName = null
-                    val uri = FileProvider.getUriForFile(
+                    Toast.makeText(
                         context,
-                        "${context.packageName}.fileprovider",
-                        outFile
-                    )
-                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, "application/octet-stream")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        "Download concluído! Instalando $fileName...",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    val installIntent = context.packageManager
+                        .getLaunchIntentForPackage(context.packageName)
+                        ?.apply {
+                            action = Intent.ACTION_VIEW
+                            putExtra("vpk_path", outFile.absolutePath)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        }
+                    if (installIntent != null) {
+                        context.startActivity(installIntent)
                     }
-                    context.startActivity(installIntent)
+                    onClose()
                 }
             } catch (e: Exception) {
                 activeConn?.disconnect()
