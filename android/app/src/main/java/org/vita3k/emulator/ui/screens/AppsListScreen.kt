@@ -128,13 +128,14 @@ fun AppsListScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(initialized) {
-        onRefresh()
-        if (initialized) {
-            kotlinx.coroutines.delay(400L)
-            onRefresh()
+        LaunchedEffect(initialized, apps.size) {
+        if (apps.isEmpty()) {
+            repeat(8) {
+                onRefresh()
+                kotlinx.coroutines.delay(500L)
+            }
         }
-    }
+        }
 
 
     val cetusGames = remember(apps) {
