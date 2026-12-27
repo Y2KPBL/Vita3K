@@ -18,6 +18,9 @@
 #include <jni.h>
 
 #include <algorithm>
+#include <fstream>
+#include <malloc.h>
+#include <string>
 
 namespace {
 
@@ -201,6 +204,34 @@ Java_org_vita3k_emulator_NativeLib_setSmartFrameSkip(JNIEnv *, jclass, jboolean 
 JNIEXPORT void JNICALL
 Java_org_vita3k_emulator_NativeLib_setVulkanHeavyPassSkip(JNIEnv *, jclass, jboolean enabled) {
     cetusx_set_vulkan_heavy_pass_skip(enabled == JNI_TRUE);
+}
+void cetusx_vulkan_trim_memory(bool aggressive);
+
+JNIEXPORT jint JNICALL
+Java_org_vita3k_emulator_NativeLib_getProcessRssMb(JNIEnv *, jclass) {
+    std::ifstream status_file("/proc/self/status");
+    std::string line;
+    while (std::getline(status_file, line)) {
+        if (line.compare(0, 6, "VmRSS:") == 0) {
+            size_t pos = line.find_first_of("0123456789");
+            if (pos != std::string::npos) {
+                long kb = std::stol(line.substr(pos));
+                return static_cast<jint>(kb / 1024);
+            }
+            break;
+        }
+    }
+    return 0;
+}
+
+JNIEXPORT jint JNICALL
+Java_org_vita3k_emulator_NativeLib_performRamCleanup(JNIEnv *env, jclass clazz, jboolean aggressive) {
+    const jint before_mb = Java_org_vita3k_emulator_NativeLib_getProcessRssMb(env, clazz);
+    cetusx_vulkan_trim_memory(aggressive == JNI_TRUE);
+    malloc_trim(0);
+    const jint after_mb = Java_org_vita3k_emulator_NativeLib_getProcessRssMb(env, clazz);
+    const jint freed_mb = before_mb - after_mb;
+    return freed_mb > 0 ? freed_mb : 0;
 }
 
 } // extern "C"
