@@ -173,20 +173,13 @@ SceInt32 wait_vblank_start(EmuEnvState &emuenv, ThreadState &thread, int count, 
     const SimpleEventRef event = emuenv.kernel.kernel_objects.find<SimpleEvent>(emuenv.display.vblank_event);
     if (!event)
         return SCE_KERNEL_ERROR_UNKNOWN_EVENT_ID;
-    // A wait in a callback goes one level deeper and starts from the base of the wait around it
-    uint64_t &depth = thread.display.waits.depth;
-    auto &bases = thread.display.waits.bases;
-    const uint64_t base = bases[std::min<size_t>(depth, std::size(bases) - 1)];
-    ++depth;
+    const uint64_t base = emuenv.display.vblank_count;
     SceInt32 result;
     uint64_t now;
     do {
         result = event->wait(thread, VBLANK_EVENT_BIT, nullptr, nullptr, nullptr, callbacks);
         now = emuenv.display.vblank_count;
     } while (result >= 0 && static_cast<int64_t>(now - base) < count);
-    --depth;
-    if (depth < std::size(bases))
-        bases[depth] = now;
     return result;
 }
 
@@ -213,14 +206,6 @@ void set_next_rendered_frame(EmuEnvState &emuenv, const DisplayFrameInfo &frame,
         return;
     }
 
-    emuenv.renderer->should_display = true;
-}
-
-void set_next_rendered_frame(EmuEnvState &emuenv, const DisplayFrameInfo &frame, const bool next_vblank) {
-    // Under the lock the vblank thread counts in, so the vblank the frame is shown at stays exact
-    const std::lock_guard<std::mutex> lock(emuenv.display.display_info_mutex);
-    emuenv.display.next_rendered_frame = frame;
-    emuenv.display.last_setframe_vblank_count = emuenv.display.vblank_count + (next_vblank ? 1 : 0);
     emuenv.renderer->should_display = true;
 }
 
