@@ -106,6 +106,7 @@ fun AppNavigation(
     LaunchedEffect(appsListViewModel.initialized) {
         if (appsListViewModel.initialized) {
             settingsViewModel.preloadGlobalSettings()
+            appsListViewModel.reloadAppsList()
         }
     }
 
