@@ -138,21 +138,19 @@ fun AppsListScreen(
         }
 
 
-    val cetusGames = remember(apps) {
-        apps.map { app ->
-            CetusGameItem(
-                titleId = app.titleId,
-                title = app.title,
-                iconBitmap = app.iconPath?.let { path ->
-                    try {
-                        BitmapFactory.decodeFile(path)?.asImageBitmap()
-                    } catch (_: Exception) {
-                        null
-                    }
+        val cetusGames = apps.map { app ->
+        CetusGameItem(
+            titleId = app.titleId,
+            title = app.title,
+            iconBitmap = app.iconPath?.let { path ->
+                try {
+                    BitmapFactory.decodeFile(path)?.asImageBitmap()
+                } catch (_: Exception) {
+                    null
                 }
-            )
+            }
+        )
         }
-    }
 
     CetusHomeScreen(
         games = cetusGames,
