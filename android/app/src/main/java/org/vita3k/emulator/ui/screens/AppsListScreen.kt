@@ -117,11 +117,9 @@ fun AppsListScreen(
     onCreateAppShortcut: (AppInfo) -> Unit = {},
         onInstallVpkPath: (String) -> Unit = {}
 ) {
-    LaunchedEffect(initialized) {
-        if (initialized && apps.isEmpty()) {
-            onRefresh()
+        LaunchedEffect(Unit, initialized) {
+        onRefresh()
         }
-    }
 
     val cetusGames = remember(apps) {
         apps.map { app ->
