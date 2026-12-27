@@ -602,9 +602,9 @@ void draw(VKContext &context, SceGxmPrimitiveType type, SceGxmIndexFormat format
     }
     // CetusX FPS-Boost: pula passes pesados de pós-processamento (bloom/blur) em alvos pequenos
     // sem afetar o cenário principal (960x544) nem o HUD
-    if (cetusx_is_vulkan_heavy_pass_skip_enabled() && context.current_render_target) {
-        const uint32_t rt_w = context.current_render_target->width;
-        const uint32_t rt_h = context.current_render_target->height;
+        if (cetusx_is_vulkan_heavy_pass_skip_enabled() && context.record.render_target) {
+        const uint32_t rt_w = context.record.render_target->width;
+        const uint32_t rt_h = context.record.render_target->height;
         if (rt_w > 0 && rt_w <= 256 && rt_h <= 256 && count <= 6 && instance_count == 1) {
             for (auto &stream : context.record.vertex_streams) {
                 stream.data = nullptr;
