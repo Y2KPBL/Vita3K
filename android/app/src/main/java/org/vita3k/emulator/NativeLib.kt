@@ -159,5 +159,13 @@ object NativeLib {
     external fun setTargetFps(fps: Int)
         external fun setSmartFrameSkip(enabled: Boolean)
     external fun setVulkanHeavyPassSkip(enabled: Boolean)
+    external fun setTargetFps(fps: Int)
+    external fun setSmartFrameSkip(enabled: Boolean)
+    external fun setVulkanHeavyPassSkip(enabled: Boolean)
+
+    // --- RAM Management (Etapa 3) ---
+    external fun getProcessRssMb(): Int
+    external fun performRamCleanup(aggressive: Boolean): Int
+}
     
 }
