@@ -29,7 +29,7 @@
 #include <util/log.h>
 
 #include <cmath>
-
+extern bool cetusx_is_vulkan_heavy_pass_skip_enabled();
 namespace renderer::vulkan {
 
 void set_uniform_buffer(VKContext &context, MemState &mem, const ShaderProgram *program, const bool vertex_shader, const int block_num, const int size, Ptr<uint8_t> data) {
@@ -599,6 +599,21 @@ void draw(VKContext &context, SceGxmPrimitiveType type, SceGxmIndexFormat format
         context.vertex_uniform_storage_allocated = false;
         context.fragment_uniform_storage_allocated = false;
         return;
+    }
+    // CetusX FPS-Boost: pula passes pesados de pós-processamento (bloom/blur) em alvos pequenos
+    // sem afetar o cenário principal (960x544) nem o HUD
+    if (cetusx_is_vulkan_heavy_pass_skip_enabled() && context.current_render_target) {
+        const uint32_t rt_w = context.current_render_target->width;
+        const uint32_t rt_h = context.current_render_target->height;
+        if (rt_w > 0 && rt_w <= 256 && rt_h <= 256 && count <= 6 && instance_count == 1) {
+            for (auto &stream : context.record.vertex_streams) {
+                stream.data = nullptr;
+                stream.size = 0;
+            }
+            context.vertex_uniform_storage_allocated = false;
+            context.fragment_uniform_storage_allocated = false;
+            return;
+        }
     }
 
     // when we do multiple render pass for one scene (shader interlock or slow macroblock),
