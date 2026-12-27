@@ -157,4 +157,7 @@ object NativeLib {
     external fun getModulesList(currentModules: Array<String>): Array<String>
 
     external fun setTargetFps(fps: Int)
+        external fun setSmartFrameSkip(enabled: Boolean)
+    external fun setVulkanHeavyPassSkip(enabled: Boolean)
+    
 }
