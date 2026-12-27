@@ -103,12 +103,14 @@ fun AppNavigation(
     
     ImmersiveLandscapeEffect(activity = activity, enabled = trophyRouteActive)
 
-    LaunchedEffect(appsListViewModel.initialized) {
+            LaunchedEffect(appsListViewModel.initialized) {
         if (appsListViewModel.initialized) {
             settingsViewModel.preloadGlobalSettings()
             appsListViewModel.reloadAppsList()
+            appsListViewModel.refreshAppsList(syncCompatibility = true)
         }
-    }
+            }
+            
 
            LaunchedEffect(installViewModel.completedInstallToken) {
         if (installViewModel.completedInstallToken != 0L) {
