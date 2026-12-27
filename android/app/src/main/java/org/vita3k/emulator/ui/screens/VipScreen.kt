@@ -20,17 +20,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.vita3k.emulator.ui.AphorosApiClient
-import org.vita3k.emulator.ui.components.VitaDbHomebrewItem
-import org.vita3k.emulator.ui.components.VitaDbOfflineManager
 import org.vita3k.emulator.ui.VipFeedbackItem
 
 private const val DEV_MASTER_PIN = "resenha18902012"
 private const val DEV_FEEDBACK_CHANNEL_ID = "cetusx_vip_inbox"
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VipScreen(onBack: () -> Unit) {
@@ -50,19 +46,6 @@ fun VipScreen(onBack: () -> Unit) {
     var isDevMode by remember { mutableStateOf(prefs.getBoolean("is_dev_mode", false)) }
     var titleTapCount by remember { mutableIntStateOf(0) }
     var showDevPinDialog by remember { mutableStateOf(false) }
-    var isSupporter by remember { mutableStateOf(prefs.getBoolean("is_supporter", false) || isDevMode) }
-    var vitaDbItems by remember { mutableStateOf<List<VitaDbHomebrewItem>>(emptyList()) }
-    var isLoadingVitaDb by remember { mutableStateOf(false) }
-    var downloadingItemId by remember { mutableStateOf("") }
-    var downloadProgress by remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(isVip, isSupporter, isDevMode) {
-        if (isVip || isSupporter || isDevMode) {
-            isLoadingVitaDb = true
-            vitaDbItems = VitaDbOfflineManager.fetchCatalog(context)
-            isLoadingVitaDb = false
-        }
-    }
 
     var devPinInput by remember { mutableStateOf("") }
     var friendNameInput by remember { mutableStateOf("") }
@@ -71,7 +54,6 @@ fun VipScreen(onBack: () -> Unit) {
     var sendingFeedback by remember { mutableStateOf(false) }
     var devFeedbacks by remember { mutableStateOf<List<VipFeedbackItem>>(emptyList()) }
     var loadingFeedbacks by remember { mutableStateOf(false) }
-
     LaunchedEffect(Unit) {
         val currentName = prefs.getString("profile_name", "") ?: ""
         if (currentName.isNotBlank()) profileName = currentName.removePrefix("@")
@@ -104,7 +86,7 @@ fun VipScreen(onBack: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     if (devPinInput.trim() == DEV_MASTER_PIN) {
-                        isDevMode = true; isVip = true; isSupporter = true
+                        isDevMode = true; isVip = true
                         prefs.edit().putBoolean("is_dev_mode", true).putBoolean("is_vip", true).putBoolean("is_supporter", true).apply()
                         showDevPinDialog = false; devPinInput = ""
                         Toast.makeText(context, "Modo Desenvolvedor e VIP ativados!", Toast.LENGTH_SHORT).show()
@@ -184,14 +166,13 @@ fun VipScreen(onBack: () -> Unit) {
                         if (generatedFriendCode.isNotEmpty()) {
                             OutlinedButton(
                                 onClick = {
-                                    copyToClipboard(context, "Código VIP do Amigo", generatedFriendCode)
+                                    copyToClipboard(context, "Código VIP de Amigo", generatedFriendCode)
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text("Copiar: $generatedFriendCode")
                             }
                         }
-
                         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -242,7 +223,7 @@ fun VipScreen(onBack: () -> Unit) {
                                             IconButton(
                                                 onClick = {
                                                     scope.launch {
-                                                    if (AphorosApiClient.deleteVipFeedback(item.id)) {
+                                                        if (AphorosApiClient.deleteVipFeedback(item.id)) {
                                                             devFeedbacks = devFeedbacks.filterNot { it.id == item.id }
                                                         }
                                                     }
@@ -289,7 +270,7 @@ fun VipScreen(onBack: () -> Unit) {
                             value = profileName,
                             onValueChange = { profileName = it },
                             modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Seu @nickname") },
+                            label = { Text("Seu Nickname") },
                             singleLine = true
                         )
                         Button(
@@ -324,7 +305,6 @@ fun VipScreen(onBack: () -> Unit) {
                                 Text("Copiar Código Pix")
                             }
                         }
-
                         if (paymentId.isNotEmpty()) {
                             Button(
                                 onClick = {
@@ -337,7 +317,7 @@ fun VipScreen(onBack: () -> Unit) {
                                             prefs.edit().putBoolean("is_vip", true).apply()
                                             statusText = "Pagamento confirmado! VIP ativado."
                                         } else {
-                                            statusText = "Pagamento ainda pendente. Aguarde alguns segundos e verifique."
+                                            statusText = "Pagamento ainda pendente. Aguarde alguns segundos e verifique novamente."
                                         }
                                     }
                                 },
@@ -378,7 +358,6 @@ fun VipScreen(onBack: () -> Unit) {
                     }
                 }
             }
-
             if (isVip || isDevMode) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -426,94 +405,6 @@ fun VipScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        "VitaDB Homebrews & Fan-Ports",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "Instale homebrews e fan-ports com 1 toque. Após baixados, ficam salvos offline no aparelho.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-
-                    if (!(isVip || isSupporter || isDevMode)) {
-                        Text(
-                            "Ative o VIP ou Apoio ao Desenvolvedor para liberar o instalador VitaDB.",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    } else if (isLoadingVitaDb) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    } else if (vitaDbItems.isEmpty()) {
-                        Text(
-                            "Nenhum item carregado. Conecte-se uma vez para sincronizar o catálogo offline.",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    } else {
-                        vitaDbItems.take(25).forEach { item ->
-                            val isDownloadingThis = downloadingItemId == item.id
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surface
-                            ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(item.name, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                            Text(
-                                                "Por ${item.author}",
-                                                fontSize = 11.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        Button(
-                                            enabled = downloadingItemId.isEmpty(),
-                                            onClick = {
-                                                downloadingItemId = item.id
-                                                downloadProgress = 0f
-                                                scope.launch {
-                                                    val res = VitaDbOfflineManager.downloadOrGetOfflineVpk(context, item) {
-                                                        downloadProgress = it
-                                                    }
-                                                    downloadingItemId = ""
-                                                    res.onSuccess { vpkFile ->
-                                                        vitaDbItems = VitaDbOfflineManager.fetchCatalog(context)
-                                                        VitaDbOfflineManager.installVpkFile(context, vpkFile)
-                                                    }.onFailure { msg ->
-                                                        Toast.makeText(context, msg.message, Toast.LENGTH_SHORT).show()
-                                                    }
-                                                }
-                                            }
-                                        ) {
-                                            Text(if (item.isCachedOffline) "Instalar (Offline)" else "Baixar & Instalar")
-                                        }
-                                    }
-                                    if (isDownloadingThis) {
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        LinearProgressIndicator(
-                                            progress = { downloadProgress },
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }
@@ -521,7 +412,7 @@ fun VipScreen(onBack: () -> Unit) {
 private fun generateFriendVipCode(name: String): String {
     val clean = name.trim().removePrefix("@").uppercase()
     val hash = (clean.hashCode() and 0xFFFF).toString(16).uppercase().padStart(4, '0')
-    return "CETUS-$clean-$hash"
+    return "CETUS-friend-$hash"
 }
 
 private fun validateFriendVipCode(name: String, code: String): Boolean {
