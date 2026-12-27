@@ -244,7 +244,7 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
                     appVersion = appVersion,
                     officialBuild = NativeLib.isOfficialBuild()
                 )
-                if (manual || result.status == UpdateCheckStatus.UpdateAvailable || result.status == UpdateCheckStatus.UpdateRequired) {
+                                if (manual || result.status == UpdateCheckStatus.UpdateAvailable) {
                     updateCheckResult = result
                 }
             } catch (cancelled: CancellationException) {
@@ -253,12 +253,12 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
                 if (manual) {
                     updateCheckResult = UpdateCheckResult(
                         status = UpdateCheckStatus.Failed,
-                        message = str(R.string.updates_error_generic, e.message ?: ""),
+                        message = str(R.string.install_error_generic, e.message ?: ""),
                         currentDisplayVersion = appVersion
                     )
                 }
             } finally {
-                updateCheckInProgress = false
+                
             }
         }
     }
