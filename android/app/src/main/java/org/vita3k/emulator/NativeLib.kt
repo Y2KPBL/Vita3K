@@ -154,11 +154,8 @@ object NativeLib {
      * modules available in the installed firmware. Each pair is (module name, enabled state),
      * where "true" means the module is in [currentModules].
      */
-    external fun getModulesList(currentModules: Array<String>): Array<String>
+        external fun getModulesList(currentModules: Array<String>): Array<String>
 
-    external fun setTargetFps(fps: Int)
-        external fun setSmartFrameSkip(enabled: Boolean)
-    external fun setVulkanHeavyPassSkip(enabled: Boolean)
     external fun setTargetFps(fps: Int)
     external fun setSmartFrameSkip(enabled: Boolean)
     external fun setVulkanHeavyPassSkip(enabled: Boolean)
@@ -166,6 +163,4 @@ object NativeLib {
     // --- RAM Management (Etapa 3) ---
     external fun getProcessRssMb(): Int
     external fun performRamCleanup(aggressive: Boolean): Int
-}
-    
 }
