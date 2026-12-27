@@ -30,6 +30,7 @@
 
 #include <cmath>
 extern bool cetusx_is_vulkan_heavy_pass_skip_enabled();
+extern int cetusx_consume_vulkan_trim_level();
 namespace renderer::vulkan {
 
 void set_uniform_buffer(VKContext &context, MemState &mem, const ShaderProgram *program, const bool vertex_shader, const int block_num, const int size, Ptr<uint8_t> data) {
@@ -130,6 +131,7 @@ static uint32_t attribute_component_size(const SceGxmVertexAttribute &attribute,
 
 // the bytes of a vertex the pipeline reads for an attribute: a matrix input is fetched as several vec4
 // from the shader's component count, which can be larger than the one of the descriptor
+
 static uint32_t attribute_fetch_size(const SceGxmVertexAttribute &attribute, const shader::usse::AttributeInformation &info) {
     uint32_t size = attribute_byte_size(attribute);
     if (info.regformat) {
@@ -533,18 +535,23 @@ void draw(VKContext &context, SceGxmPrimitiveType type, SceGxmIndexFormat format
 
     context.check_for_macroblock_change(true);
 
-    const bool maskupdate = gxm_fragment_program.is_maskupdate;
+        const bool maskupdate = gxm_fragment_program.is_maskupdate;
     const SceGxmProgram &fragment_program_gxp = *gxm_fragment_program.program.get(mem);
     const bool uses_framebuffer_fetch = !maskupdate && fragment_program_gxp.is_frag_color_used()
-        && context.record.front_side_fragment_program_mode != SCE_GXM_FRAGMENT_PROGRAM_DISABLED && !fragment_program_gxp.has_no_effect();
+        && context.record.front_side.fragment_program_mode != SCE_GXM_FRAGMENT_PROGRAM_DISABLED && !fragment_program_gxp.h
     const bool masked_fetch = uses_framebuffer_fetch && context.state.features.should_use_shader_interlock()
         && context.state.features.use_mask_bit && context.render_target->mask_may_reject;
-    const bool ordered_fetch = masked_fetch && !context.state.support_rasterized_order_access;
-    if (context.shader_hints.masked_framebuffer_fetch != masked_fetch) {
-        context.shader_hints.masked_framebuffer_fetch = masked_fetch;
-        context.refresh_pipeline = true;
+
+    const int trim_level = cetusx_consume_vulkan_trim_level();
+    if (trim_level > 0) {
+        context.rebased_indices.clear();
+        context.rebased_indices.shrink_to_fit();
+        if (trim_level >= 2) {
+            context.state.frame().destroy_queue.destroy_objects();
+        }
     }
-    std::optional<OrderedMaskIndices> ordered_indices;
+
+    const bool ordered_fetch = masked_fetch && !context.state.support_rasterized_order_access;
     if (ordered_fetch && (type == SCE_GXM_PRIMITIVE_TRIANGLE_STRIP || type == SCE_GXM_PRIMITIVE_TRIANGLE_FAN)) {
         ordered_indices = prepare_ordered_mask_indices(context, type, format, indices, count, mem);
         type = SCE_GXM_PRIMITIVE_TRIANGLES;
