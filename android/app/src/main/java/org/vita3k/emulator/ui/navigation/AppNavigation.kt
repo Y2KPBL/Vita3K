@@ -407,7 +407,8 @@ fun AppNavigation(
                         launchSingleTop = true
                     }
                 },
-                onCreateAppShortcut = onCreateAppShortcut
+                                    onCreateAppShortcut = onCreateAppShortcut,
+                    onInstallVpkPath = { path -> installViewModel.installArchive(path) }
             )
         }
 
