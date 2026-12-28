@@ -225,12 +225,17 @@ private fun CetusHomeScreen(
             CetusProfileManager.saveAvatarFromUri(context, uri)
         }
     }
-    val levelInfo = remember {
+        val vipPrefs = remember { context.getSharedPreferences("aphoros_vip", android.content.Context.MODE_PRIVATE) }
+    val levelInfo = remember(avatarRev) {
+        val bronze = vipPrefs.getInt("trophies_bronze", 0)
+        val silver = vipPrefs.getInt("trophies_silver", 0)
+        val gold = vipPrefs.getInt("trophies_gold", 0)
+        val platinum = vipPrefs.getInt("trophies_plat", 0)
         CetusProfileManager.calculateLevelFromTrophies(
-            bronze = 0,
-            silver = 0,
-            gold = 0,
-            platinum = 0
+            bronze = bronze,
+            silver = silver,
+            gold = gold,
+            platinum = platinum
         )
     }
 
