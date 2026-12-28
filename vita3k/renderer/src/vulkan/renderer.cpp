@@ -34,6 +34,11 @@
 #include <util/log.h>
 #include <util/warning.h>
 #include <vkutil/vkutil.h>
+#include <fstream>
+#include <string>
+#ifdef __ANDROID__
+#include <malloc.h>
+#endif
 
 #include <overlay/display_manager.h>
 
@@ -1354,7 +1359,31 @@ void VKState::render_frame(DisplayState &display, const GxmState &gxm, MemState 
 void VKState::swap_window() {
     screen_renderer.swap_window();
 
-    // look once a frame if we need to save the pipeline cache
+    // CetusX: Monitoramento e limpeza automática de RAM em tempo real (1100 MB / 1350 MB)
+    static uint32_t cetus_ram_check_frames = 0;
+    if (++cetus_ram_check_frames >= 60) {
+        cetus_ram_check_frames = 0;
+        long vmrss_kb = 0;
+        std::ifstream status_file("/proc/self/status");
+        std::string line;
+        while (std::getline(status_file, line)) {
+            if (line.rfind("VmRSS:", 0) == 0) {
+                sscanf(line.c_str(), "VmRSS: %ld", &vmrss_kb);
+                break;
+            }
+        }
+        const long ram_mb = vmrss_kb / 1024;
+        if (ram_mb >= 1100) {
+            if (ram_mb >= 1350) {
+                device.waitIdle();
+            }
+#ifdef __ANDROID__
+            mallopt(M_PURGE, 0);
+#endif
+        }
+    }
+
+    // Check once a frame if we need to save the pipeline cache
     const auto time_s = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     if (time_s >= pipeline_cache.next_pipeline_cache_save) {
         pipeline_cache.save_pipeline_cache();
@@ -1362,6 +1391,7 @@ void VKState::swap_window() {
         pipeline_cache.next_pipeline_cache_save = std::numeric_limits<uint64_t>::max();
     }
 }
+
 
 std::vector<uint32_t> VKState::dump_frame(DisplayState &display, uint32_t &width, uint32_t &height) {
     DisplayFrameInfo frame;
