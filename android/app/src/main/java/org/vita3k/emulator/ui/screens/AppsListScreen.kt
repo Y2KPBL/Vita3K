@@ -379,73 +379,105 @@ private fun CetusHomeScreen(
                                     )
                                 }
                             },
-                            onClick = {
-                                val rec = CetusHardwareTuner.detectAndRecommend(context)
-                                val label = when (rec.recommendedMode) {
-                                    "LEVE" -> "Auto: Modo Leve"
-                                    "MEDIO" -> "Auto: Modo Médio"
-                                    else -> "Auto: Máximo"
-                                }
-                                tunerPrefs.edit()
-                                    .putString("saved_perf_label", label)
-                                    .putString("active_mode", rec.recommendedMode)
-                                    .putFloat("resolution_scale", rec.resolutionScale)
-                                    .putInt("target_fps", rec.targetFps)
-                                    .putBoolean("smart_frame_skip", rec.smartFrameSkip)
-                                    .putBoolean("heavy_pass_skip", rec.heavyPassSkip)
-                                    .apply()
-                                activePerfLabel = label
-                                perfMenuExpanded = false
-                                Toast.makeText(context, "Calibrado para ${rec.gpuName}: ${rec.recommendedMode}", Toast.LENGTH_SHORT).show()
+                                                    onClick = {
+                            val rec = CetusHardwareTuner.detectAndRecommend(context)
+                            val label = when (rec.recommendedMode) {
+                                "LEVE" -> "Auto: Modo Leve"
+                                "MEDIO" -> "Auto: Modo Médio"
+                                else -> "Auto: Máximo"
                             }
-                        )
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
-                        DropdownMenuItem(
-                            text = { Text("Modo Leve (0.50x • 65 FPS)", color = Color.White) },
-                            onClick = {
-                                tunerPrefs.edit()
-                                    .putString("saved_perf_label", "Modo Leve")
-                                    .putString("active_mode", "LEVE")
-                                    .putFloat("resolution_scale", 0.50f)
-                                    .putInt("target_fps", 65)
-                                    .putBoolean("smart_frame_skip", true)
-                                    .putBoolean("heavy_pass_skip", true)
-                                    .apply()
-                                activePerfLabel = "Modo Leve"
-                                perfMenuExpanded = false
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Modo Médio (0.75x • 65 FPS)", color = Color.White) },
-                            onClick = {
-                                tunerPrefs.edit()
-                                    .putString("saved_perf_label", "Modo Médio")
-                                    .putString("active_mode", "MEDIO")
-                                    .putFloat("resolution_scale", 0.75f)
-                                    .putInt("target_fps", 65)
-                                    .putBoolean("smart_frame_skip", false)
-                                    .putBoolean("heavy_pass_skip", true)
-                                    .apply()
-                                activePerfLabel = "Modo Médio"
-                                perfMenuExpanded = false
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Desempenho Máximo (1.0x • 95 FPS)", color = Color(0xFFFFD700)) },
-                            onClick = {
-                                tunerPrefs.edit()
-                                    .putString("saved_perf_label", "Desempenho Máximo")
-                                    .putString("active_mode", "PESADO")
-                                    .putFloat("resolution_scale", 1.00f)
-                                    .putInt("target_fps", 95)
-                                    .putBoolean("smart_frame_skip", false)
-                                    .putBoolean("heavy_pass_skip", false)
-                                    .apply()
-                                activePerfLabel = "Desempenho Máximo"
-                                perfMenuExpanded = false
-                            }
-                        )
-                    }
+                            tunerPrefs.edit()
+                                .putString("saved_perf_label", label)
+                                .putString("active_mode", rec.recommendedMode)
+                                .putFloat("resolution_scale", rec.resolutionScale)
+                                .putInt("target_fps", rec.targetFps)
+                                .putBoolean("smart_frame_skip", rec.smartFrameSkip)
+                                .putBoolean("heavy_pass_skip", rec.heavyPassSkip)
+                                .apply()
+                            CetusHardwareTuner.applyProfileToConfigYml(
+                                context = context,
+                                mode = rec.recommendedMode,
+                                resolutionScale = rec.resolutionScale,
+                                targetFps = rec.targetFps,
+                                smartFrameSkip = rec.smartFrameSkip,
+                                heavyPassSkip = rec.heavyPassSkip
+                            )
+                            activePerfLabel = label
+                            perfMenuExpanded = false
+                            Toast.makeText(context, "Calibrado para ${rec.gpuName}: ${rec.recommendedMode}", Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
+                    DropdownMenuItem(
+                        text = { Text("Modo Leve (0.50x • 65 FPS)", color = Color.White) },
+                        onClick = {
+                            tunerPrefs.edit()
+                                .putString("saved_perf_label", "Modo Leve")
+                                .putString("active_mode", "LEVE")
+                                .putFloat("resolution_scale", 0.50f)
+                                .putInt("target_fps", 65)
+                                .putBoolean("smart_frame_skip", true)
+                                .putBoolean("heavy_pass_skip", true)
+                                .apply()
+                            CetusHardwareTuner.applyProfileToConfigYml(
+                                context = context,
+                                mode = "LEVE",
+                                resolutionScale = 0.50f,
+                                targetFps = 65,
+                                smartFrameSkip = true,
+                                heavyPassSkip = true
+                            )
+                            activePerfLabel = "Modo Leve"
+                            perfMenuExpanded = false
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Modo Médio (0.75x • 65 FPS)", color = Color.White) },
+                        onClick = {
+                            tunerPrefs.edit()
+                                .putString("saved_perf_label", "Modo Médio")
+                                .putString("active_mode", "MEDIO")
+                                .putFloat("resolution_scale", 0.75f)
+                                .putInt("target_fps", 65)
+                                .putBoolean("smart_frame_skip", false)
+                                .putBoolean("heavy_pass_skip", true)
+                                .apply()
+                            CetusHardwareTuner.applyProfileToConfigYml(
+                                context = context,
+                                mode = "MEDIO",
+                                resolutionScale = 0.75f,
+                                targetFps = 65,
+                                smartFrameSkip = false,
+                                heavyPassSkip = true
+                            )
+                            activePerfLabel = "Modo Médio"
+                            perfMenuExpanded = false
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Desempenho Máximo (1.0x • 95 FPS)", color = Color(0xFFFFD700)) },
+                        onClick = {
+                            tunerPrefs.edit()
+                                .putString("saved_perf_label", "Desempenho Máximo")
+                                .putString("active_mode", "PESADO")
+                                .putFloat("resolution_scale", 1.00f)
+                                .putInt("target_fps", 95)
+                                .putBoolean("smart_frame_skip", false)
+                                .putBoolean("heavy_pass_skip", false)
+                                .apply()
+                            CetusHardwareTuner.applyProfileToConfigYml(
+                                context = context,
+                                mode = "PESADO",
+                                resolutionScale = 1.00f,
+                                targetFps = 95,
+                                smartFrameSkip = false,
+                                heavyPassSkip = false
+                            )
+                            activePerfLabel = "Desempenho Máximo"
+                            perfMenuExpanded = false
+                        }
+                    )
+
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
