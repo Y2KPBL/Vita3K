@@ -66,8 +66,6 @@ import org.vita3k.emulator.ui.viewmodel.AppAction
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import org.vita3k.emulator.ui.CetusProfileManager
 import java.io.File
 import java.io.FileOutputStream
