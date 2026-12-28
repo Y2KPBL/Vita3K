@@ -323,10 +323,12 @@ fun AppNavigation(
             }
                     }
 
-            InitialSetupScreen(
+                        InitialSetupScreen(
                 firmwareInstallState = appsListViewModel.firmwareInstallState,
                 preferredLanguageIndex = settingsViewModel.config.sysLang,
                 onInstallFirmware = { requestInstallPicker(InstallType.FIRMWARE) },
+                onDownloadMainFirmware = { installViewModel.downloadAndInstallMainFirmware() },
+                onDownloadFontPackage = { installViewModel.downloadAndInstallFontPackage() },
                 dismissLabel = stringResource(org.vita3k.emulator.R.string.initial_setup_skip),
                 onSkip = completeSetup,
                 onFinish = completeSetup
@@ -338,6 +340,8 @@ fun AppNavigation(
                 firmwareInstallState = appsListViewModel.firmwareInstallState,
                 preferredLanguageIndex = settingsViewModel.config.sysLang,
                 onInstallFirmware = { requestInstallPicker(InstallType.FIRMWARE) },
+                onDownloadMainFirmware = { installViewModel.downloadAndInstallMainFirmware() },
+                onDownloadFontPackage = { installViewModel.downloadAndInstallFontPackage() },
                 dismissLabel = stringResource(org.vita3k.emulator.R.string.emulation_exit),
                 onSkip = { navController.popBackStack() },
                 onFinish = { navController.popBackStack() }
