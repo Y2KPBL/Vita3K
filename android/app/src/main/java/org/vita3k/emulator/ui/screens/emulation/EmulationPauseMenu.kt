@@ -645,61 +645,77 @@ private fun SessionTab(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                        val applyInGameProfile: (Int, String) -> Unit = { mode, label ->
-        settingsViewModel.update {
-            when (mode) {
-                0 -> {
-                    resolutionMultiplier = 0.50f
-                    highAccuracy = false
-                    disableSurfaceSync = true
-                    anisotropicFiltering = 1
-                    screenFilter = "Nearest"
-                    vSync = false
-                    vblankRate = 60
-                    turboMode = true
-                    cpuOpt = true
-                    shaderCache = true
-                    textureCache = true
-                    validationLayer = false
-                    ngsEnable = true
-                }
-                1 -> {
-                    resolutionMultiplier = 0.75f
-                    highAccuracy = false
-                    disableSurfaceSync = true
-                    anisotropicFiltering = 2
-                    screenFilter = "Bilinear"
-                    vSync = false
-                    vblankRate = 60
-                    turboMode = true
-                    cpuOpt = true
-                    shaderCache = true
-                    textureCache = true
-                    validationLayer = false
-                }
-                2 -> {
-                    resolutionMultiplier = 1.0f
-                    highAccuracy = true
-                    disableSurfaceSync = false
-                    anisotropicFiltering = 4
-                    screenFilter = "Bilinear"
-                    vSync = true
-                    vblankRate = 60
-                    turboMode = false
-                    validationLayer = false
-                }
-            }
-        }
-        settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
-            sessionViewModel.promoteOverlayToGameOverride(activity)
-            if (restartRequired.isEmpty()) {
-                sessionViewModel.showStatusMessage("Modo $label ativado!")
-            } else {
-                onNeedsRestart(restartRequired)
-            }
-        }
-    }
+                ) {                    val applyInGameProfile: (Int, String) -> Unit = { mode, label ->
+                        val sensitiveGpuGames = setOf(
+                            "PCSA00014", "PCSD00021", "PCSF00024", // Unit 13
+                            "PCSA00029", "PCSF00001",              // Uncharted: Golden Abyss
+                            "PCSA00011", "PCSF00024"               // Gravity Rush
+                        )
+                        val isSensitiveGame = uiState.titleId.uppercase() in sensitiveGpuGames
+
+                        settingsViewModel.update {
+                            when (mode) {
+                                0 -> {
+                                    resolutionMultiplier = if (isSensitiveGame) 0.75f else 0.50f
+                                    highAccuracy = isSensitiveGame
+                                    disableSurfaceSync = !isSensitiveGame
+                                    anisotropicFiltering = 1
+                                    screenFilter = if (isSensitiveGame) "Bilinear" else "Nearest"
+                                    vSync = false
+                                    vblankRate = 60
+                                    turboMode = true
+                                    cpuOpt = true
+                                    shaderCache = true
+                                    textureCache = true
+                                    validationLayer = false
+                                    ngsEnable = true
+                                }
+                                1 -> {
+                                    resolutionMultiplier = 0.75f
+                                    highAccuracy = isSensitiveGame
+                                    disableSurfaceSync = !isSensitiveGame
+                                    anisotropicFiltering = 1
+                                    screenFilter = "Bilinear"
+                                    vSync = false
+                                    vblankRate = 90
+                                    turboMode = true
+                                    cpuOpt = true
+                                    shaderCache = true
+                                    textureCache = true
+                                    validationLayer = false
+                                    ngsEnable = true
+                                }
+                                2 -> {
+                                    resolutionMultiplier = 1.0f
+                                    highAccuracy = true
+                                    disableSurfaceSync = false
+                                    anisotropicFiltering = 4
+                                    screenFilter = "Bilinear"
+                                    vSync = true
+                                    vblankRate = 60
+                                    turboMode = false
+                                    validationLayer = false
+                                    ngsEnable = true
+                                }
+                            }
+                        }
+
+                        if (mode == 1) {
+                            org.vita3k.emulator.NativeLib.setTargetFps(90)
+                        } else if (mode == 2) {
+                            org.vita3k.emulator.NativeLib.setTargetFps(60)
+                        }
+
+                        settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
+                            sessionViewModel.promoteOverlayToGameOverride(activity)
+                            val suffix = if (isSensitiveGame) " (Proteção Gráfica Mali ativa)" else ""
+                            if (restartRequired.isEmpty()) {
+                                sessionViewModel.showStatusMessage("Modo $label ativado!$suffix")
+                            } else {
+                                onNeedsRestart(restartRequired)
+                            }
+                        }
+                    }
 
                     FilledTonalButton(
                         onClick = { applyInGameProfile(0, "Leve") },
@@ -730,67 +746,73 @@ private fun SessionTab(
                 )
             }
 
-            LaunchedEffect(currentTitleId, activeFpsBoost) {
-                val boostActive = activeFpsBoost > 0
-                org.vita3k.emulator.NativeLib.setTargetFps(activeFpsBoost)
-                org.vita3k.emulator.NativeLib.setSmartFrameSkip(boostActive)
-                org.vita3k.emulator.NativeLib.setVulkanHeavyPassSkip(boostActive)
-            }
-
-            val applyFpsBoost: (Int) -> Unit = { selectedFps ->
-                // Clicar no botão já ativo desliga o FPS-Boost para este jogo (volta para 0)
-                val targetFps = if (activeFpsBoost == selectedFps) 0 else selectedFps
-                activeFpsBoost = targetFps
-
-                if (currentTitleId.isNotBlank()) {
-                    gameBoostPrefs.edit().putInt("boost_$currentTitleId", targetFps).apply()
-                }
-
-                val boostActive = targetFps > 0
-                if (boostActive) {
-                    settingsViewModel.update {
-                        disableSurfaceSync = true
-                        vSync = false
-                        asyncPipelineCompilation = true
-                        shaderCache = true
-                        textureCache = true
-                        turboMode = true
-                        cpuOpt = true
-                        highAccuracy = false
-                        validationLayer = false
+                    LaunchedEffect(currentTitleId, activeFpsBoost) {
+                        val boostActive = activeFpsBoost > 0
+                        org.vita3k.emulator.NativeLib.setTargetFps(activeFpsBoost)
+                        org.vita3k.emulator.NativeLib.setSmartFrameSkip(boostActive)
+                        org.vita3k.emulator.NativeLib.setVulkanHeavyPassSkip(boostActive)
                     }
-                }
 
-                org.vita3k.emulator.NativeLib.setTargetFps(targetFps)
-                org.vita3k.emulator.NativeLib.setSmartFrameSkip(boostActive)
-                org.vita3k.emulator.NativeLib.setVulkanHeavyPassSkip(boostActive)
+                    val applyFpsBoost: (Int) -> Unit = { selectedFps ->
+                        val targetFps = if (activeFpsBoost == selectedFps) 0 else selectedFps
+                        activeFpsBoost = targetFps
 
-                settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
-                    sessionViewModel.promoteOverlayToGameOverride(activity)
-                    if (restartRequired.isEmpty()) {
-                        val msg = if (boostActive) "FPS-Boost ($targetFps FPS) ativo neste jogo!" else "FPS-Boost desligado neste jogo."
-                        sessionViewModel.showStatusMessage(msg)
-                    } else {
-                        onNeedsRestart(restartRequired)
+                        if (currentTitleId.isNotBlank()) {
+                            gameBoostPrefs.edit().putInt("boost_$currentTitleId", targetFps).apply()
+                        }
+
+                        val boostActive = targetFps > 0
+                        val sensitiveGpuGames = setOf(
+                            "PCSA00014", "PCSD00021", "PCSF00024",
+                            "PCSA00029", "PCSF00001",
+                            "PCSA00011"
+                        )
+                        val isSensitiveGame = currentTitleId.uppercase() in sensitiveGpuGames
+
+                        if (boostActive) {
+                            settingsViewModel.update {
+                                disableSurfaceSync = !isSensitiveGame
+                                vSync = false
+                                asyncPipelineCompilation = true
+                                shaderCache = true
+                                textureCache = true
+                                turboMode = true
+                                cpuOpt = true
+                                highAccuracy = isSensitiveGame
+                                validationLayer = false
+                            }
+                        }
+
+                        org.vita3k.emulator.NativeLib.setTargetFps(targetFps)
+                        org.vita3k.emulator.NativeLib.setSmartFrameSkip(boostActive)
+                        org.vita3k.emulator.NativeLib.setVulkanHeavyPassSkip(boostActive)
+
+                        settingsViewModel.save(forceCustomConfig = true) { restartRequired ->
+                            sessionViewModel.promoteOverlayToGameOverride(activity)
+                            if (restartRequired.isEmpty()) {
+                                val msg = if (boostActive) "FPS-Boost ($targetFps FPS) ativo neste jogo!" else "FPS-Boost desligado"
+                                sessionViewModel.showStatusMessage(msg)
+                            } else {
+                                onNeedsRestart(restartRequired)
+                            }
+                        }
                     }
-                }
-            }
+                    Text(
+                        text = if (activeFpsBoost > 0) "⚡ FPS-Boost Ativo: ${activeFpsBoost} FPS (toque p/ desligar)" else "⚡ FPS-Boost (Por Jogo):",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (activeFpsBoost > 0) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurface
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(65, 95, 125).forEach { fpsOption ->
+                            if (activeFpsBoost == fpsOption) {
+                                FilledTonalButton(
+                                    onClick = { applyFpsBoost(fpsOption) },
+                                    modifier = Modifier.weight(1f)
+                                ) {
 
-            Text(
-                text = if (activeFpsBoost > 0) "⚡ FPS-Boost Ativo: $activeFpsBoost FPS (toque p/ desligar)" else "⚡ FPS-Boost (Individual por Jogo)",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = if (activeFpsBoost > 0) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurface
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(65, 95, 125).forEach { fpsOption ->
-                    if (activeFpsBoost == fpsOption) {
-                        FilledTonalButton(
-                            onClick = { applyFpsBoost(fpsOption) },
-                            modifier = Modifier.weight(1f)
-                        ) {
                             Text("$fpsOption FPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     } else {
