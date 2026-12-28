@@ -195,6 +195,7 @@ private fun CetusHomeScreen(
     var customBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }
     var showVitaDbStore by remember { mutableStateOf(false) }
+        var showPatchHub by remember { mutableStateOf(false) }
 
     LaunchedEffect(customWallpaperUri) {
         customBitmap = withContext(Dispatchers.IO) {
@@ -265,12 +266,19 @@ private fun CetusHomeScreen(
 
 
 
-    if (showVitaDbStore) {
-    VitaDbStoreScreen(
-        onClose = { showVitaDbStore = false },
-        onInstallVpkPath = onInstallVpkPath
-    )
-    return
+        if (showVitaDbStore) {
+        VitaDbStoreScreen(
+            onClose = { showVitaDbStore = false },
+            onInstallVpkPath = onInstallVpkPath
+        )
+        return
+    }
+
+    if (showPatchHub) {
+        CetusPatchHubScreen(
+            onClose = { showPatchHub = false }
+        )
+        return
     }
 
         Box(
@@ -615,6 +623,26 @@ private fun CetusHomeScreen(
                                 showVitaDbStore = true
                             }
                         )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "Hub PT-BR & Texturas",
+                                color = Color(0xFF4FC3F7),
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Language,
+                                contentDescription = null,
+                                tint = Color(0xFF4FC3F7)
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            showPatchHub = true
+                        }
+                    )
 
                         HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
                         DropdownMenuItem(
