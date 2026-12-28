@@ -68,6 +68,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.AddAPhoto
 import org.vita3k.emulator.ui.CetusProfileManager
 import org.vita3k.emulator.ui.CetusHardwareTuner
+import androidx.compose.material.icons.filled.Language
+import org.vita3k.emulator.ui.CetusPatchHubScreen
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
