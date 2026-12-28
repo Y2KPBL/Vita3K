@@ -168,7 +168,9 @@ object CetusHardwareTuner {
         } catch (e: Exception) {
             Build.HARDWARE ?: "GPU Desconhecida"
         }
-            fun applyProfileToConfigYml(
+    }
+
+    fun applyProfileToConfigYml(
         context: Context,
         mode: String,
         resolutionScale: Float,
@@ -213,7 +215,5 @@ object CetusHardwareTuner {
         } catch (e: Exception) {
             e.printStackTrace()
         }
-    }
-
     }
 }
