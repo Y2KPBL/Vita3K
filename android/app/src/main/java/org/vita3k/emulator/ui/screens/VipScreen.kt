@@ -497,7 +497,6 @@ fun VipScreen(onBack: () -> Unit) {
             }
         }
     }
-}
 
 private fun generateFriendVipCode(name: String): String {
     val clean = name.trim().removePrefix("@").uppercase()
