@@ -480,6 +480,7 @@ private fun CetusHomeScreen(
 
                 }
             }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Cápsula de Perfil (Foto + Nível + Barra de XP) ao lado do Chat
                 Row(
