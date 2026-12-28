@@ -63,6 +63,12 @@ import org.vita3k.emulator.data.SortOption
 import org.vita3k.emulator.data.UpdateCheckResult
 import org.vita3k.emulator.data.ViewMode
 import org.vita3k.emulator.ui.viewmodel.AppAction
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import org.vita3k.emulator.ui.CetusProfileManager
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -211,6 +217,23 @@ private fun CetusHomeScreen(
             customWallpaperUri = uri
         }
     }
+        val avatarRev by CetusProfileManager.avatarRevision
+    val avatarPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            CetusProfileManager.saveAvatarFromUri(context, uri)
+        }
+    }
+    val levelInfo = remember {
+        CetusProfileManager.calculateLevelFromTrophies(
+            bronze = 0,
+            silver = 0,
+            gold = 0,
+            platinum = 0
+        )
+    }
+
 
     if (showVitaDbStore) {
     VitaDbStoreScreen(
@@ -295,6 +318,78 @@ private fun CetusHomeScreen(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Cápsula de Perfil (Foto + Nível + Barra de XP) ao lado do Chat
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(Color(0xFF1E293B).copy(alpha = 0.72f))
+                    .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                    .clickable { avatarPickerLauncher.launch(arrayOf("image/*")) }
+                    .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF0E131B))
+                        .border(1.5.dp, Color(0xFFFFD700), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val avatarBitmap = remember(avatarRev) {
+                        CetusProfileManager.loadAvatarBitmap(context)
+                    }
+
+                    if (avatarBitmap != null) {
+                        Image(
+                            bitmap = avatarBitmap,
+                            contentDescription = "Foto de Perfil",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.AddAPhoto,
+                            contentDescription = "Escolher Foto",
+                            tint = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.Center) {
+                    Text(
+                        text = "Nv. ${levelInfo.level} • ${levelInfo.totalXp} XP",
+                        color = Color.White,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(70.dp)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Color.White.copy(alpha = 0.22f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(levelInfo.progressFraction)
+                                .fillMaxHeight()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color(0xFF4FC3F7), Color(0xFFFFD700))
+                                    )
+                                )
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
                 Surface(
                     onClick = onOpenChat,
                     shape = RoundedCornerShape(10.dp),
