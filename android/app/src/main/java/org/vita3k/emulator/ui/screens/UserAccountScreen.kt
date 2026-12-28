@@ -75,6 +75,16 @@ import org.vita3k.emulator.ui.ChatGroupData
 import org.vita3k.emulator.ui.ChatMessageData
 import org.vita3k.emulator.ui.UserProfileData
 import org.vita3k.emulator.ui.components.CetusNicknameWithBadges
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import org.vita3k.emulator.ui.CetusProfileManager
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -85,6 +95,15 @@ fun UserAccountScreen(
     onOpenVip: () -> Unit = {}
 ) {
     val context = LocalContext.current
+        val avatarRev by CetusProfileManager.avatarRevision
+    val profileAvatarPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            CetusProfileManager.saveAvatarFromUri(context, uri)
+        }
+    }
+    
     val scope = rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences("aphoros_vip", Context.MODE_PRIVATE) }
     val profilePrefs = remember { context.getSharedPreferences("cetusx_profile", Context.MODE_PRIVATE) }
@@ -215,11 +234,58 @@ fun UserAccountScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.AccountCircle,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
+                            Box(
+    modifier = Modifier
+        .size(48.dp)
+        .clickable { profileAvatarPicker.launch(arrayOf("image/*")) },
+    contentAlignment = Alignment.BottomEnd
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(CircleShape)
+            .background(Color(0xFF1E293B))
+            .border(1.5.dp, Color(0xFFFFD700), CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        val avatarBitmap = remember(avatarRev) {
+            CetusProfileManager.loadAvatarBitmap(context)
+        }
+
+        if (avatarBitmap != null) {
+            Image(
+                bitmap = avatarBitmap,
+                contentDescription = "Foto de Perfil",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Default.AccountCircle,
+                contentDescription = "Escolher Foto",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(34.dp)
+            )
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .size(16.dp)
+            .clip(CircleShape)
+            .background(Color(0xFF4FC3F7))
+            .border(1.dp, Color(0xFF0E131B), CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Add,
+            contentDescription = "Alterar Foto",
+            tint = Color.Black,
+            modifier = Modifier.size(11.dp)
+        )
+    }
+}
+
                             Spacer(modifier = Modifier.width(8.dp))
                             if (savedNickname.isNotBlank()) {
                                 CetusNicknameWithBadges(
