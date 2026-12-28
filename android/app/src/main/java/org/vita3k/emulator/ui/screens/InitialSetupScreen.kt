@@ -1,9 +1,5 @@
 package org.vita3k.emulator.ui.screens
 
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,7 +26,6 @@ fun InitialSetupScreen(
     onSkip: () -> Unit = {},
     onFinish: () -> Unit = {}
 ) {
-        val context = LocalContext.current
     val languages = listOf(
         "Português (Brasil)",
         "English (United States)",
@@ -72,9 +67,7 @@ fun InitialSetupScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Card(
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -116,9 +109,7 @@ fun InitialSetupScreen(
                 }
             }
 
-            Card(
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -129,43 +120,47 @@ fun InitialSetupScreen(
                         fontWeight = FontWeight.SemiBold
                     )
 
-                                    Button(
-                    onClick = {
-                        onDownloadMainFirmware()
-                        try {
-                            val intent = Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("https://playstation.com")
-                            )
-                            context.startActivity(intent)
-                        } catch (e: Exception) {
-                            Toast.makeText(context, "Erro ao abrir link do Firmware", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Download, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Baixar Firmware PS Vita")
-                }
+                    Button(
+                        onClick = onDownloadMainFirmware,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Baixar Firmware PS Vita")
+                    }
 
-                Button(
-                    onClick = {
-                        onDownloadFontPackage()
-                        try {
-                            val intent = Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("https://archive.org")
-                            )
-                            context.startActivity(intent)
-                        } catch (e: Exception) {
-                            Toast.makeText(context, "Erro ao abrir link do Font Package", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Download, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Baixar Font Package")
+                    Button(
+                        onClick = onDownloadFontPackage,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Baixar Font Package")
+                    }
+
+                    OutlinedButton(
+                        onClick = onInstallFirmware,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Instalar Arquivo de Firmware (.PUP)")
+                    }
                 }
-                
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Button(
+                onClick = onFinish,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) {
+                Text(
+                    text = "Concluir Configuração",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
