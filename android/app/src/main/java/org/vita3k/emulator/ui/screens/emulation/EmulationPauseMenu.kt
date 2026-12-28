@@ -662,7 +662,7 @@ private fun SessionTab(
                     shaderCache = true
                     textureCache = true
                     validationLayer = false
-                    ngsEnable = false
+                    ngsEnable = true
                 }
                 1 -> {
                     resolutionMultiplier = 0.75f
