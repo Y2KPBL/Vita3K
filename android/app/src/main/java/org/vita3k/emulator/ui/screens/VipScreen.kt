@@ -357,6 +357,94 @@ fun VipScreen(onBack: () -> Unit) {
                         Text(statusText, style = MaterialTheme.typography.bodySmall)
                     }
                 }
+                            // --- CARD APOIO AO DESENVOLVEDOR ---
+            var isSupporter by remember { mutableStateOf(prefs.getBoolean("is_supporter", false)) }
+            var supportAmount by remember { mutableStateOf("10") }
+            var supportPixCode by remember { mutableStateOf("") }
+            var loadingSupportPix by remember { mutableStateOf(false) }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            if (isSupporter) Icons.Default.Verified else Icons.Default.Favorite,
+                            contentDescription = null,
+                            tint = if (isSupporter) Color(0xFFFFD700) else Color(0xFFFF5252)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            if (isSupporter) "Apoiador Oficial do Desenvolvedor" else "Apoiar o Desenvolvimento do CetusX",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Text(
+                        "Ajude a manter os servidores e novas atualizações do CetusX! Quem apoia ganha o Selo Exclusivo de Apoiador (ou o Pentágono Dourado com Kraken Prateado se já for VIP).",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+
+                    if (!isSupporter || isDevMode) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf("5", "10", "20", "50").forEach { valor ->
+                                OutlinedButton(
+                                    onClick = { supportAmount = valor },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        "R$$valor",
+                                        fontWeight = if (supportAmount == valor) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                }
+                            }
+                        }
+
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    loadingSupportPix = true
+                                    val res = AphorosApiClient.createVipPix(
+                                        "${profileName.trim()}_apoio_$supportAmount"
+                                    )
+                                    loadingSupportPix = false
+                                    if (res.error == null && res.qrCode.isNotEmpty()) {
+                                        supportPixCode = res.qrCode
+                                        statusText = "Pix de Apoio (R$$supportAmount) gerado! Copie e pague no seu banco."
+                                    } else {
+                                        statusText = res.error ?: "Erro ao gerar Pix de Apoio."
+                                    }
+                                }
+                            },
+                            enabled = !loadingSupportPix && profileName.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (loadingSupportPix) "Gerando Pix de Apoio..." else "Apoiar com R$$supportAmount via Pix")
+                        }
+
+                        if (supportPixCode.isNotEmpty()) {
+                            OutlinedButton(
+                                onClick = {
+                                    copyToClipboard(context, "Código Pix Apoio", supportPixCode)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Copiar Código Pix de Apoio")
+                            }
+                        }
+                    }
+                }
+            }
+
             }
             if (isVip || isDevMode) {
                 Surface(
