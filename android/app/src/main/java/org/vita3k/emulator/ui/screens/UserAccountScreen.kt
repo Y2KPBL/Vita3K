@@ -398,6 +398,87 @@ fun UserAccountScreen(
                     }
                 }
             }
+                        // Card de Saves na Nuvem por @nickname
+            var cloudTitleId by remember { mutableStateOf("") }
+            var cloudSyncBusy by remember { mutableStateOf(false) }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Saves na Nuvem (@${savedNickname.ifEmpty { "nickname" }})",
+                        color = Color(0xFFFFD700),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                    OutlinedTextField(
+                        value = cloudTitleId,
+                        onValueChange = { cloudTitleId = it.uppercase().trim() },
+                        label = { Text("Title ID do Jogo (ex: PCSE00120)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                if (!cloudSyncBusy && savedNickname.isNotEmpty() && cloudTitleId.isNotEmpty()) {
+                                    cloudSyncBusy = true
+                                    scope.launch {
+                                        val ok = org.vita3k.emulator.ui.CetusCloudSaveManager.uploadSaveByNickname(
+                                            context, savedNickname, cloudTitleId
+                                        )
+                                        cloudSyncBusy = false
+                                        Toast.makeText(
+                                            context,
+                                            if (ok) "Save enviado para a nuvem!" else "Falha ao enviar save.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            },
+                            enabled = !cloudSyncBusy && savedNickname.isNotEmpty() && cloudTitleId.isNotEmpty(),
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4FC3F7))
+                        ) {
+                            Text("Enviar Save", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+
+                        Button(
+                            onClick = {
+                                if (!cloudSyncBusy && savedNickname.isNotEmpty() && cloudTitleId.isNotEmpty()) {
+                                    cloudSyncBusy = true
+                                    scope.launch {
+                                        val ok = org.vita3k.emulator.ui.CetusCloudSaveManager.downloadSaveByNickname(
+                                            context, savedNickname, cloudTitleId
+                                        )
+                                        cloudSyncBusy = false
+                                        Toast.makeText(
+                                            context,
+                                            if (ok) "Save restaurado com sucesso!" else "Save não encontrado na nuvem.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            },
+                            enabled = !cloudSyncBusy && savedNickname.isNotEmpty() && cloudTitleId.isNotEmpty(),
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+                        ) {
+                            Text("Baixar Save", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
