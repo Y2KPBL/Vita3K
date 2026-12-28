@@ -67,6 +67,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.AddAPhoto
 import org.vita3k.emulator.ui.CetusProfileManager
+import org.vita3k.emulator.ui.CetusHardwareTuner
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -236,6 +237,30 @@ private fun CetusHomeScreen(
             platinum = platinum
         )
     }
+        val tunerPrefs = remember { context.getSharedPreferences("cetus_hardware_tuner", android.content.Context.MODE_PRIVATE) }
+    var activePerfLabel by remember {
+        mutableStateOf(
+            tunerPrefs.getString("saved_perf_label", null) ?: run {
+                val rec = CetusHardwareTuner.detectAndRecommend(context)
+                val autoLabel = when (rec.recommendedMode) {
+                    "LEVE" -> "Auto: Modo Leve"
+                    "MEDIO" -> "Auto: Modo Médio"
+                    else -> "Auto: Máximo"
+                }
+                tunerPrefs.edit()
+                    .putString("saved_perf_label", autoLabel)
+                    .putString("active_mode", rec.recommendedMode)
+                    .putFloat("resolution_scale", rec.resolutionScale)
+                    .putInt("target_fps", rec.targetFps)
+                    .putBoolean("smart_frame_skip", rec.smartFrameSkip)
+                    .putBoolean("heavy_pass_skip", rec.heavyPassSkip)
+                    .apply()
+                autoLabel
+            }
+        )
+    }
+    var perfMenuExpanded by remember { mutableStateOf(false) }
+
 
 
     if (showVitaDbStore) {
@@ -246,10 +271,10 @@ private fun CetusHomeScreen(
     return
     }
 
-    Box(
+        Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0E1318))
+            .background(Color(0xFF0E131B))
     ) {
         if (customBitmap != null) {
             Image(
@@ -280,6 +305,7 @@ private fun CetusHomeScreen(
                     )
                 )
         )
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -304,25 +330,118 @@ private fun CetusHomeScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Surface(
-                    onClick = onOpenPerformanceMenu,
-                    shape = CircleShape,
-                    color = Color(0xFF1E293B).copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
-                ) {
-                    Text(
-                        text = performanceModeLabel,
-                        color = Color.White.copy(alpha = 0.92f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                    )
+
+                // Pílula de Perfil Auto-Ajustável (GPU / RAM)
+                Box {
+                    Surface(
+                        onClick = { perfMenuExpanded = true },
+                        shape = CircleShape,
+                        color = Color(0xFF1E293B).copy(alpha = 0.72f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
+                    ) {
+                        Text(
+                            text = activePerfLabel,
+                            color = Color.White.copy(alpha = 0.92f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = perfMenuExpanded,
+                        onDismissRequest = { perfMenuExpanded = false },
+                        modifier = Modifier.background(Color(0xFF111827))
+                    ) {
+                        DropdownMenuItem(
+                            text = {
+                                val gpuInfo = remember { CetusHardwareTuner.detectAndRecommend(context) }
+                                Column {
+                                    Text(
+                                        text = "Auto-Ajustar (${gpuInfo.gpuName})",
+                                        color = Color(0xFF4FC3F7),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "Recomendado: ${gpuInfo.recommendedMode} (${String.format("%.1f", gpuInfo.totalRamGb)} GB RAM)",
+                                        color = Color.White.copy(alpha = 0.7f),
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            },
+                            onClick = {
+                                val rec = CetusHardwareTuner.detectAndRecommend(context)
+                                val label = when (rec.recommendedMode) {
+                                    "LEVE" -> "Auto: Modo Leve"
+                                    "MEDIO" -> "Auto: Modo Médio"
+                                    else -> "Auto: Máximo"
+                                }
+                                tunerPrefs.edit()
+                                    .putString("saved_perf_label", label)
+                                    .putString("active_mode", rec.recommendedMode)
+                                    .putFloat("resolution_scale", rec.resolutionScale)
+                                    .putInt("target_fps", rec.targetFps)
+                                    .putBoolean("smart_frame_skip", rec.smartFrameSkip)
+                                    .putBoolean("heavy_pass_skip", rec.heavyPassSkip)
+                                    .apply()
+                                activePerfLabel = label
+                                perfMenuExpanded = false
+                                Toast.makeText(context, "Calibrado para ${rec.gpuName}: ${rec.recommendedMode}", Toast.LENGTH_SHORT).show()
+                            }
+                        )
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
+                        DropdownMenuItem(
+                            text = { Text("Modo Leve (0.50x • 65 FPS)", color = Color.White) },
+                            onClick = {
+                                tunerPrefs.edit()
+                                    .putString("saved_perf_label", "Modo Leve")
+                                    .putString("active_mode", "LEVE")
+                                    .putFloat("resolution_scale", 0.50f)
+                                    .putInt("target_fps", 65)
+                                    .putBoolean("smart_frame_skip", true)
+                                    .putBoolean("heavy_pass_skip", true)
+                                    .apply()
+                                activePerfLabel = "Modo Leve"
+                                perfMenuExpanded = false
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Modo Médio (0.75x • 65 FPS)", color = Color.White) },
+                            onClick = {
+                                tunerPrefs.edit()
+                                    .putString("saved_perf_label", "Modo Médio")
+                                    .putString("active_mode", "MEDIO")
+                                    .putFloat("resolution_scale", 0.75f)
+                                    .putInt("target_fps", 65)
+                                    .putBoolean("smart_frame_skip", false)
+                                    .putBoolean("heavy_pass_skip", true)
+                                    .apply()
+                                activePerfLabel = "Modo Médio"
+                                perfMenuExpanded = false
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Desempenho Máximo (1.0x • 95 FPS)", color = Color(0xFFFFD700)) },
+                            onClick = {
+                                tunerPrefs.edit()
+                                    .putString("saved_perf_label", "Desempenho Máximo")
+                                    .putString("active_mode", "PESADO")
+                                    .putFloat("resolution_scale", 1.00f)
+                                    .putInt("target_fps", 95)
+                                    .putBoolean("smart_frame_skip", false)
+                                    .putBoolean("heavy_pass_skip", false)
+                                    .apply()
+                                activePerfLabel = "Desempenho Máximo"
+                                perfMenuExpanded = false
+                            }
+                        )
+                    }
                 }
             }
-
             Row(verticalAlignment = Alignment.CenterVertically) {
-                            // Cápsula de Perfil (Foto + Nível + Barra de XP) ao lado do Chat
-            Row(
+                // Cápsula de Perfil (Foto + Nível + Barra de XP) ao lado do Chat
+                Row(
+                    
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(Color(0xFF1E293B).copy(alpha = 0.72f))
