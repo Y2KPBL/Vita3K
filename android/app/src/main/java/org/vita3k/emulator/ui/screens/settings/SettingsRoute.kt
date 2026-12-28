@@ -655,7 +655,7 @@ private fun SettingsContentPane(
                                 shaderCache = true
                                 textureCache = true
                                 validationLayer = false
-                                ngsEnable = false
+                                ngsEnable = true
                             }
                             1 -> {
                                 resolutionMultiplier = subResolution
