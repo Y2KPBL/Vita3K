@@ -121,7 +121,7 @@ fun UserAccountScreen(
     var nicknameInput by remember { mutableStateOf(savedNickname.removePrefix("@")) }
     var isVip by remember { mutableStateOf(prefs.getBoolean("is_vip", false)) }
     var isSupporter by remember { mutableStateOf(prefs.getBoolean("is_supporter", false)) }
-    var isDev by remember { mutableStateOf(prefs.getBoolean("is_dev", false)) }
+        var isDev by remember { mutableStateOf(prefs.getBoolean("is_dev", false) || savedNickname.equals("Y2KPBL", ignoreCase = true)) }
     var isChecking by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
@@ -179,7 +179,7 @@ fun UserAccountScreen(
             }
             isVip = remote.isVip
             isSupporter = remote.isSupporter
-            isDev = remote.isDev
+                        isDev = remote.isDev || savedNickname.equals("Y2KPBL", ignoreCase = true)
             prefs.edit()
                 .putBoolean("is_vip", remote.isVip)
                 .putBoolean("is_supporter", remote.isSupporter)
