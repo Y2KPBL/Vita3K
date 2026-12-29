@@ -109,7 +109,8 @@ object CetusSmartEngine {
             else           -> GameWeight.LEVE
         }
     }
-
+    
+    @JvmStatic
     fun buildOptimalProfile(context: Context, titleId: String, gameFolder: File? = null): SmartProfile {
         val tier = detectDeviceTier(context)
         val weight = detectGameWeight(titleId, gameFolder)
@@ -182,6 +183,7 @@ object CetusSmartEngine {
         )
     }
 
+    @JvmStatic
         fun applyToNativeEngine(context: Context, titleId: String, gameFolder: File? = null) {
         val profile = buildOptimalProfile(context, titleId, gameFolder)
         val baseConfig = NativeLib.getCustomConfig(titleId) ?: NativeLib.getDefaultConfig()
