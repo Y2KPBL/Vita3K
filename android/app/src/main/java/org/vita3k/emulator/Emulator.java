@@ -218,6 +218,7 @@ public class Emulator extends SDLActivity
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         super.onCreate(savedInstanceState);
                     cleanTemporaryRuntimeCache(resolveCurrentTitleId(getIntent()));
+                    activateMissionMiracle(resolveCurrentTitleId(getIntent()));
         if (!ensureNativeSessionInitialized()) {
             finish();
             return;
@@ -285,6 +286,7 @@ public class Emulator extends SDLActivity
     @Override
     protected void onDestroy() {
                     cleanTemporaryRuntimeCache("");
+                    CetusGuard.stopMonitoring();
         if (inputManager != null) {
             inputManager.unregisterInputDeviceListener(this);
         }
@@ -1529,5 +1531,31 @@ public class Emulator extends SDLActivity
     @Override
     public void onInputDeviceChanged(int deviceId) {
         updateControllerConnectionState();
+    }
+            private void activateMissionMiracle(String titleId) {
+        if (titleId == null || titleId.isEmpty()) return;
+        try {
+            File gameDir = new File(AppStorage.INSTANCE.storageRootPath(this), "ux0/app/" + titleId);
+            CetusSmartEngine.applyToNativeEngine(this, titleId, gameDir);
+
+            CetusSmartEngine.SmartProfile profile = CetusSmartEngine.buildOptimalProfile(this, titleId, gameDir);
+            CetusGuard.startMonitoring(
+                this,
+                profile.getRamCleanupThresholdMb(),
+                () -> {
+                    if (NativeLib.INSTANCE.getProcessRssMb() >= profile.getRamCleanupThresholdMb()) {
+                        NativeLib.INSTANCE.performRamCleanup(true);
+                        cleanTemporaryRuntimeCache(titleId);
+                    }
+                    return kotlin.Unit.INSTANCE;
+                },
+                (scaleFactor) -> {
+                    int cooledFps = Math.max(40, (int) (profile.getVblankRate() * scaleFactor));
+                    NativeLib.INSTANCE.setTargetFps(cooledFps);
+                    NativeLib.INSTANCE.setSmartFrameSkip(true);
+                    return kotlin.Unit.INSTANCE;
+                }
+            );
+        } catch (Throwable ignored) {}
     }
 }
