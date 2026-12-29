@@ -781,39 +781,33 @@ private fun VitaDbStoreScreen(
     var downloadingFileName by remember { mutableStateOf<String?>(null) }
     var downloadProgress by remember { mutableFloatStateOf(0f) }
 
-    fun downloadAndInstallVpk(
+        fun downloadAndInstallVpk(
         fileUrl: String,
         userAgent: String,
         contentDisposition: String?,
         mimeType: String?
     ) {
-        val rawName = URLUtil.guessFileName(fileUrl, contentDisposition, mimeType)
-        val fileName = if (rawName.endsWith(".vpk", ignoreCase = true) || rawName.endsWith(".zip", ignoreCase = true)) {
-            rawName
-        } else {
-            "$rawName.vpk"
-        }
-
         val cookies = CookieManager.getInstance().getCookie(fileUrl)
-        downloadingFileName = fileName
+        downloadingFileName = "Preparando download..."
         downloadProgress = 0f
 
         scope.launch(Dispatchers.IO) {
             var activeConn: HttpURLConnection? = null
             try {
                 val downloadDir = File(context.filesDir, "vitadb_downloads").apply { mkdirs() }
-                val outFile = File(downloadDir, fileName)
-                if (outFile.exists()) outFile.delete()
+                // Limpa downloads antigos para não lotar a memória interna
+                downloadDir.listFiles()?.forEach { it.delete() }
 
                 var currentUrl = fileUrl
                 var redirects = 0
-                while (redirects in 0..9) {
+                while (redirects in 0..8) {
                     val c = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                         requestMethod = "GET"
                         instanceFollowRedirects = false
                         connectTimeout = 30000
                         readTimeout = 120000
                         setRequestProperty("User-Agent", userAgent)
+                        setRequestProperty("Referer", "https://rinnegatamante.eu")
                         setRequestProperty("Accept", "*/*")
                         setRequestProperty("Accept-Encoding", "identity")
                         if (!cookies.isNullOrEmpty()) {
@@ -839,8 +833,25 @@ private fun VitaDbStoreScreen(
                 if (conn.responseCode !in 200..299) {
                     val errCode = conn.responseCode
                     conn.disconnect()
-                    throw Exception("HTTP $errCode")
+                    throw Exception("Servidor retornou erro HTTP $errCode")
                 }
+
+                // Descobre o nome real após os redirecionamentos
+                val realDisposition = conn.getHeaderField("Content-Disposition") ?: contentDisposition
+                val guessed = URLUtil.guessFileName(currentUrl, realDisposition, mimeType)
+                    .replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                val finalFileName = if (guessed.endsWith(".vpk", ignoreCase = true) || guessed.endsWith(".zip", ignoreCase = true)) {
+                    guessed
+                } else {
+                    "${guessed.substringBeforeLast('.')}.vpk"
+                }
+
+                withContext(Dispatchers.Main) {
+                    downloadingFileName = finalFileName
+                }
+
+                val outFile = File(downloadDir, finalFileName)
+                if (outFile.exists()) outFile.delete()
 
                 val totalBytes = conn.contentLength.toLong()
                 conn.inputStream.use { input ->
@@ -861,11 +872,21 @@ private fun VitaDbStoreScreen(
                 }
                 conn.disconnect()
 
-                                                withContext(Dispatchers.Main) {
+                // Verifica se o arquivo baixado é realmente um VPK/ZIP válido (assinatura PK)
+                val isValidZip = outFile.length() > 100 && outFile.inputStream().use { ins ->
+                    val sig = ByteArray(2)
+                    ins.read(sig) == 2 && sig[0] == 0x50.toByte() && sig[1] == 0x4B.toByte()
+                }
+                if (!isValidZip) {
+                    outFile.delete()
+                    throw Exception("O link não retornou um arquivo VPK direto")
+                }
+
+                withContext(Dispatchers.Main) {
                     downloadingFileName = null
                     onClose()
                     onInstallVpkPath(outFile.absolutePath)
-                                                }
+                }
             } catch (e: Exception) {
                 activeConn?.disconnect()
                 withContext(Dispatchers.Main) {
