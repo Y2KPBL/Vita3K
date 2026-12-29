@@ -48,6 +48,8 @@ fun CetusNicknameWithBadges(
     fontSize: TextUnit = 13.sp,
     modifier: Modifier = Modifier
 ) {
+        val effectiveDev = isDev || nickname.removePrefix("@").equals("Y2KPBL", ignoreCase = true)
+
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -56,18 +58,18 @@ fun CetusNicknameWithBadges(
         Text(
             text = if (nickname.startsWith("@")) nickname else "@$nickname",
             color = when {
-                isDev -> Color(0xFFE2E8F0)
+                effectiveDev -> Color(0xFFE2E8F0)
                 isVip && isSupporter -> Color(0xFFFFDF73)
                 isVip -> Color(0xFFFFD700)
                 isSupporter -> Color(0xFF38BDF8)
                 else -> textColor
             },
             fontSize = fontSize,
-            fontWeight = if (isDev || isVip || isSupporter) FontWeight.Bold else FontWeight.Medium
+            fontWeight = if (effectiveDev || isVip || isSupporter) FontWeight.Bold else FontWeight.Medium
         )
 
         when {
-            isDev -> DeveloperKrakenPirateBadge(size = 20.dp)
+            effectiveDev -> DeveloperKrakenPirateBadge(size = 20.dp)
             isVip && isSupporter -> GoldenPentagonSilverKrakenBadge(size = 19.dp)
             isVip -> VipCrownBadge()
             isSupporter -> SupporterKrakenBadge()
