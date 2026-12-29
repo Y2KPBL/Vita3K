@@ -443,6 +443,57 @@ private fun PauseDrawer(
                 subtitle = uiState.titleId.ifBlank { stringResource(R.string.emulation_menu_subtitle) },
                 onClose = { sessionViewModel.closeMenu(activity) }
             )
+            // === BANNER CETUS SMART ENGINE + HUD PRO VIP ===
+            val smartProfile = remember(uiState.titleId) {
+                org.vita3k.emulator.CetusSmartEngine.buildOptimalProfile(activity, uiState.titleId)
+            }
+            val gameWeightLabel = remember(uiState.titleId) {
+                when (org.vita3k.emulator.CetusSmartEngine.detectGameWeight(uiState.titleId)) {
+                    org.vita3k.emulator.CetusSmartEngine.GameWeight.LEVE -> "Jogo Leve (60–80 FPS)"
+                    org.vita3k.emulator.CetusSmartEngine.GameWeight.MEDIO -> "Jogo Médio (50–67 FPS)"
+                    org.vita3k.emulator.CetusSmartEngine.GameWeight.PESADO -> "Jogo Pesado • CetusFlow Ativo"
+                    org.vita3k.emulator.CetusSmartEngine.GameWeight.SUPER_PESADO -> "Super Pesado • Escudo Máximo"
+                }
+            }
+            val vipPrefsBanner = remember {
+                activity.getSharedPreferences("aphoros_vip", android.content.Context.MODE_PRIVATE)
+            }
+            val isVipOrDev = vipPrefsBanner.getBoolean("is_vip", false) || vipPrefsBanner.getBoolean("is_dev_mode", false)
+            val vipHudEnabled = isVipOrDev && vipPrefsBanner.getBoolean("vip_hud_pro", false)
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "⚡ CetusSmart Engine • $gameWeightLabel",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Text(
+                        text = "Backend: ${smartProfile.backend} • Escala: ${(smartProfile.resolutionMultiplier * 100).toInt()}% • CetusGuard Ativo",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                    )
+                    if (vipHudEnabled) {
+                        val tempIntent = remember {
+                            activity.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+                        }
+                        val tempC = (tempIntent?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 350) ?: 350) / 10f
+                        val ramMb = remember { org.vita3k.emulator.NativeLib.getProcessRssMb() }
+                        Text(
+                            text = "👑 HUD Pro VIP • Temp: ${tempC}°C • RAM: ${ramMb} MB",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = Color(0xFFFFD700)
+                        )
+                    }
+                }
+            }
 
             uiState.statusMessage?.let { message ->
                 PauseStatusBanner(message = message)
