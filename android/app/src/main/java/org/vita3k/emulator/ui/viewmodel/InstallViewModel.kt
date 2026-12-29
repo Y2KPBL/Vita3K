@@ -175,31 +175,39 @@ private fun downloadAndInstallPup(url: String, fileName: String, label: String) 
         InstallServiceController.startFirmware(getApplication(), path)
     }
 
-            fun onPkgPicked(path: String) {
+                fun onPkgPicked(path: String) {
         InstallServiceController.clearResult()
         pendingPkgPath = path
         pendingPkgLicensePath = null
-        val autoZrif = InstallRepository.findPkgZrif(path)
-        if (autoZrif.isNotEmpty()) {
-            confirmPkgInstall(autoZrif)
-        } else {
-            showPkgLicenseDialog = true
+        viewModelScope.launch {
+            val autoZrif = withContext(Dispatchers.IO) {
+                InstallRepository.findPkgZrif(path)
+            }
+            if (autoZrif.isNotEmpty()) {
+                confirmPkgInstall(autoZrif)
+            } else {
+                showPkgLicenseDialog = true
+            }
         }
     }
 
     fun onPkgLicenseFilePicked(path: String) {
         pendingPkgLicensePath = path
-        val zrif = InstallRepository.convertRifToZrif(path)
-        if (zrif.isEmpty()) {
-            installResult = InstallResult(
-                status = InstallResultStatus.ERROR,
-                message = str(R.string.install_error_read_license),
-                deleteOptions = deleteSourceOptions(R.string.install_delete_license_file, path)
-            )
-            cancelPkgInstall()
-            return
+        viewModelScope.launch {
+            val zrif = withContext(Dispatchers.IO) {
+                InstallRepository.convertRifToZrif(path)
+            }
+            if (zrif.isEmpty()) {
+                installResult = InstallResult(
+                    status = InstallResultStatus.ERROR,
+                    message = str(R.string.install_error_read_license),
+                    deleteOptions = emptyList()
+                )
+                cancelPkgInstall()
+                return@launch
+            }
+            confirmPkgInstall(zrif)
         }
-        confirmPkgInstall(zrif)
     }
 
     fun confirmPkgInstall(zrif: String) {
