@@ -264,6 +264,46 @@ fun VipScreen(onBack: () -> Unit) {
                             fontWeight = FontWeight.Bold
                         )
                     }
+                                    var vipHudPro by remember { mutableStateOf(prefs.getBoolean("vip_hud_pro", false)) }
+                var vipOledFilter by remember { mutableStateOf(prefs.getBoolean("vip_oled_filter", false)) }
+
+                Text(
+                    text = "Benefícios Exclusivos VIP:\n• HUD Pro (FPS + Temperatura + RAM)\n• Filtro Visual PS Vita OLED HDR\n• Selo Dourado & Até 5 Grupos Privados\n• Canal Direto de Pedidos ao Desenvolvedor",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (isVip || isDevMode) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("HUD Pro (FPS • °C • RAM)", style = MaterialTheme.typography.bodyMedium)
+                        Switch(
+                            checked = vipHudPro,
+                            onCheckedChange = {
+                                vipHudPro = it
+                                prefs.edit().putBoolean("vip_hud_pro", it).apply()
+                            }
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Modo Cor PS Vita OLED", style = MaterialTheme.typography.bodyMedium)
+                        Switch(
+                            checked = vipOledFilter,
+                            onCheckedChange = {
+                                vipOledFilter = it
+                                prefs.edit().putBoolean("vip_oled_filter", it).apply()
+                            }
+                        )
+                    }
+                }
+
 
                     if (!isVip) {
                         OutlinedTextField(
