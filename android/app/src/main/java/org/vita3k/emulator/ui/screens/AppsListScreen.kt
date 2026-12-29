@@ -1198,7 +1198,8 @@ private fun installVpkDirectlyInKotlin(context: android.content.Context, vpkFile
 
     // 2. Extrai o conteúdo direto para ux0/app/<TITLE_ID>/
     val rootPath = org.vita3k.emulator.data.AppStorage.storageRootPath(context)
-    val appInstallDir = File(rootPath, "ux0/app/$titleId").apply {
+        val vitaBase = File(rootPath, "vita").let { if (it.exists()) it else File(rootPath) }
+    val appInstallDir = File(vitaBase, "ux0/app/$titleId").apply {
         if (exists()) deleteRecursively()
         mkdirs()
     }
