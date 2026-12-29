@@ -794,9 +794,7 @@ private fun VitaDbStoreScreen(
         scope.launch(Dispatchers.IO) {
             var activeConn: HttpURLConnection? = null
             try {
-                val rootDir = org.vita3k.emulator.data.AppStorage.storageRootPath(context)
-val downloadDir = File(rootDir, "vitadb_downloads").apply { mkdirs() }
-                // Limpa downloads antigos para não lotar a memória interna
+                                val downloadDir = File(context.cacheDir, "vitadb_downloads").apply { mkdirs() }
                 downloadDir.listFiles()?.forEach { it.delete() }
 
                 var currentUrl = fileUrl
@@ -837,26 +835,20 @@ val downloadDir = File(rootDir, "vitadb_downloads").apply { mkdirs() }
                     throw Exception("Servidor retornou erro HTTP $errCode")
                 }
 
-                // Descobre o nome real após os redirecionamentos
                 val realDisposition = conn.getHeaderField("Content-Disposition") ?: contentDisposition
-                val guessed = URLUtil.guessFileName(currentUrl, realDisposition, mimeType)
-                    .replace(Regex("[^a-zA-Z0-9._-]"), "_")
-                val finalFileName = if (guessed.endsWith(".vpk", ignoreCase = true) || guessed.endsWith(".zip", ignoreCase = true)) {
-                    guessed
-                } else {
-                    "${guessed.substringBeforeLast('.')}.vpk"
-                }
+                val displayName = URLUtil.guessFileName(currentUrl, realDisposition, mimeType)
 
                 withContext(Dispatchers.Main) {
-                    downloadingFileName = finalFileName
+                    downloadingFileName = displayName
                 }
 
-                val outFile = File(downloadDir, finalFileName)
-                if (outFile.exists()) outFile.delete()
+                // Usa nome ASCII simples sem espaços/símbolos para o fopen() do C++ nunca falhar
+                val rawOutFile = File(downloadDir, "download_temp.vpk")
+                if (rawOutFile.exists()) rawOutFile.delete()
 
                 val totalBytes = conn.contentLength.toLong()
                 conn.inputStream.use { input ->
-                    FileOutputStream(outFile).use { output ->
+                    FileOutputStream(rawOutFile).use { output ->
                         val buffer = ByteArray(16 * 1024)
                         var downloaded = 0L
                         var read: Int
@@ -873,11 +865,40 @@ val downloadDir = File(rootDir, "vitadb_downloads").apply { mkdirs() }
                 }
                 conn.disconnect()
 
-                // Verifica se o arquivo baixado é realmente um VPK/ZIP válido (assinatura PK)
-                val isValidZip = outFile.length() > 100 && outFile.inputStream().use { ins ->
+                val isValidZip = rawOutFile.length() > 100 && rawOutFile.inputStream().use { ins ->
                     val sig = ByteArray(2)
                     ins.read(sig) == 2 && sig[0] == 0x50.toByte() && sig[1] == 0x4B.toByte()
                 }
+                if (!isValidZip) {
+                    rawOutFile.delete()
+                    throw Exception("Arquivo baixado inválido ou corrompido")
+                }
+
+                // Se dentro do arquivo vier outro .vpk empacotado, extrai ele; senão usa o próprio
+                var fileToInstall = rawOutFile
+                java.util.zip.ZipInputStream(rawOutFile.inputStream().buffered()).use { zis ->
+                    var entry = zis.nextEntry
+                    while (entry != null) {
+                        if (!entry.isDirectory && entry.name.endsWith(".vpk", ignoreCase = true)) {
+                            val extractedVpk = File(downloadDir, "extracted_homebrew.vpk")
+                            FileOutputStream(extractedVpk).use { fos ->
+                                zis.copyTo(fos)
+                            }
+                            if (extractedVpk.length() > 100) {
+                                fileToInstall = extractedVpk
+                                break
+                            }
+                        }
+                        entry = zis.nextEntry
+                    }
+                }
+
+                withContext(Dispatchers.Main) {
+                    downloadingFileName = null
+                    onClose()
+                    onInstallVpkPath(fileToInstall.absolutePath)
+                }
+
                 if (!isValidZip) {
                     outFile.delete()
                     throw Exception("O link não retornou um arquivo VPK direto")
