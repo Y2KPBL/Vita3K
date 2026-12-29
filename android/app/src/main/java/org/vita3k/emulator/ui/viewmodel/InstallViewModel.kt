@@ -260,9 +260,136 @@ private fun downloadAndInstallPup(url: String, fileName: String, label: String) 
         pendingPkgLicensePath = null
     }
 
-    fun installArchive(path: String) {
+        fun installArchive(path: String) {
+        if (path.endsWith(".vpk", ignoreCase = true) || path.contains(".vpk", ignoreCase = true)) {
+            installVpkNativelyInKotlin(path)
+            return
+        }
         InstallServiceController.clearResult()
         InstallServiceController.startArchive(getApplication(), path)
+    }
+
+    private fun installVpkNativelyInKotlin(path: String) {
+        if (installing) return
+        InstallServiceController.clearResult()
+        installResult = null
+        installing = true
+        progress = 5
+        statusMessage = "Lendo pacote VPK..."
+
+        viewModelScope.launch {
+            try {
+                val appContext = getApplication<Application>()
+                val installedTitleId = withContext(Dispatchers.IO) {
+                    val tempVpk = File(appContext.cacheDir, "manual_install_temp.vpk")
+                    if (tempVpk.exists()) tempVpk.delete()
+
+                    // Suporta tanto content:// URI quanto caminho normal de arquivo
+                    if (path.startsWith("content://")) {
+                        val uri = android.net.Uri.parse(path)
+                        appContext.contentResolver.openInputStream(uri)?.use { input ->
+                            tempVpk.outputStream().use { output -> input.copyTo(output) }
+                        } ?: throw Exception("Não foi possível abrir o arquivo VPK")
+                    } else {
+                        val src = File(path.removePrefix("file://"))
+                        if (!src.exists()) throw Exception("Arquivo VPK não encontrado")
+                        src.copyTo(tempVpk, overwrite = true)
+                    }
+
+                    withContext(Dispatchers.Main) {
+                        progress = 25
+                        statusMessage = "Verificando TITLE_ID..."
+                    }
+
+                    var paramSfoBytes: ByteArray? = null
+                    java.util.zip.ZipInputStream(tempVpk.inputStream().buffered()).use { zis ->
+                        var entry = zis.nextEntry
+                        while (entry != null) {
+                            if (!entry.isDirectory && entry.name.endsWith("sce_sys/param.sfo", ignoreCase = true)) {
+                                paramSfoBytes = zis.readBytes()
+                                break
+                            }
+                            entry = zis.nextEntry
+                        }
+                    }
+
+                    val sfo = paramSfoBytes ?: throw Exception("sce_sys/param.sfo não encontrado no VPK")
+                    val titleId = extractVpkTitleId(sfo) ?: throw Exception("TITLE_ID inválido no VPK")
+
+                    withContext(Dispatchers.Main) {
+                        progress = 45
+                        statusMessage = "Instalando $titleId..."
+                    }
+
+                    val rootPath = org.vita3k.emulator.data.AppStorage.storageRootPath(appContext)
+                    val appInstallDir = File(rootPath, "ux0/app/$titleId").apply {
+                        if (exists()) deleteRecursively()
+                        mkdirs()
+                    }
+
+                    java.util.zip.ZipInputStream(tempVpk.inputStream().buffered()).use { zis ->
+                        var entry = zis.nextEntry
+                        while (entry != null) {
+                            val cleanName = entry.name.removePrefix("./").removePrefix("/")
+                            if (cleanName.isNotEmpty() && !cleanName.contains("..")) {
+                                val targetFile = File(appInstallDir, cleanName)
+                                if (entry.isDirectory) {
+                                    targetFile.mkdirs()
+                                } else {
+                                    targetFile.parentFile?.mkdirs()
+                                    targetFile.outputStream().use { fos -> zis.copyTo(fos) }
+                                }
+                            }
+                            entry = zis.nextEntry
+                        }
+                    }
+
+                    tempVpk.delete()
+                    titleId
+                }
+
+                installing = false
+                progress = 100
+                completedInstallToken = System.currentTimeMillis()
+                installResult = InstallResult(
+                    status = InstallResultStatus.SUCCESS,
+                    message = "Jogo ($installedTitleId) instalado com sucesso!",
+                    deletedOptions = deleteSourceOptions(R.string.install_delete_archive_file, path)
+                )
+            } catch (e: Exception) {
+                installing = false
+                installResult = InstallResult(
+                    status = InstallResultStatus.ERROR,
+                    message = "Falha ao instalar VPK: ${e.message ?: "arquivo inválido"}",
+                    deletedOptions = deleteSourceOptions(R.string.install_delete_archive_file, path)
+                )
+            }
+        }
+    }
+
+    private fun extractVpkTitleId(sfo: ByteArray): String? {
+        if (sfo.size < 20) return null
+        val buf = java.nio.ByteBuffer.wrap(sfo).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val keyTableStart = buf.getInt(8)
+        val dataTableStart = buf.getInt(12)
+        val entryCount = buf.getInt(16)
+        for (i in 0 until entryCount) {
+            val entryOffset = 20 + (i * 16)
+            if (entryOffset + 16 > sfo.size) break
+            val keyOffset = buf.getShort(entryOffset).toInt() and 0xFFFF
+            val dataLen = buf.getInt(entryOffset + 8)
+            val dataOffset = buf.getInt(entryOffset + 12)
+            val keyStart = keyTableStart + keyOffset
+            var keyEnd = keyStart
+            while (keyEnd < sfo.size && sfo[keyEnd] != 0.toByte()) keyEnd++
+            val key = String(sfo, keyStart, keyEnd - keyStart, Charsets.UTF_8)
+            if (key == "TITLE_ID") {
+                val valStart = dataTableStart + dataOffset
+                val safeLen = dataLen.coerceAtMost(sfo.size - valStart)
+                return String(sfo, valStart, safeLen, Charsets.UTF_8).trim('\u0000', ' ')
+            }
+        }
+        return null
     }
 
     fun installArchiveFolder(paths: List<String>) {
