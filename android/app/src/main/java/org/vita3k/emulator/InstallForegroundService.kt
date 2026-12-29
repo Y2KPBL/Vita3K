@@ -139,14 +139,46 @@ class InstallForegroundService : Service() {
         path: String,
         zrif: String,
         licensePath: String?
-    ): InstallResult {
+        ): InstallResult {
         val deleteOptions = sourceDeleteOptions(
             deleteOption(R.string.install_delete_package_file, path),
             deleteOption(R.string.install_delete_license_file, licensePath)
         )
-        val success = InstallRepository.installPkg(path, zrif) { pct, status ->
-            onProgress(operationId, pct, status)
+
+        val cleanZrif = zrif.trim()
+        var tempPkgFile: File? = null
+        val readablePkgPath = try {
+            val directFile = File(path.removePrefix("file://"))
+            if (!path.startsWith("content://") && directFile.exists() && directFile.canRead()) {
+                directFile.absolutePath
+            } else {
+                val rootPath = org.vita3k.emulator.data.AppStorage.storageRootPath(this)
+                val dest = File(rootPath, "temp_install_pkg.pkg").apply {
+                    parentFile?.mkdirs()
+                    if (exists()) delete()
+                }
+                if (path.startsWith("content://")) {
+                    contentResolver.openInputStream(android.net.Uri.parse(path))?.use { input ->
+                        dest.outputStream().use { out -> input.copyTo(out) }
+                    }
+                } else {
+                    directFile.copyTo(dest, overwrite = true)
+                }
+                tempPkgFile = dest
+                dest.absolutePath
+            }
+        } catch (e: Exception) {
+            path
         }
+
+        val success = try {
+            InstallRepository.installPkg(readablePkgPath, cleanZrif) { pct, status ->
+                onProgress(operationId, pct, status)
+            }
+        } finally {
+            tempPkgFile?.delete()
+        }
+
         return if (success) {
             InstallResult(
                 status = InstallResultStatus.SUCCESS,
