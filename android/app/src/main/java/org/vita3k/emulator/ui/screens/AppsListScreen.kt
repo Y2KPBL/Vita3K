@@ -794,7 +794,8 @@ private fun VitaDbStoreScreen(
         scope.launch(Dispatchers.IO) {
             var activeConn: HttpURLConnection? = null
             try {
-                val downloadDir = File(context.filesDir, "vitadb_downloads").apply { mkdirs() }
+                val rootDir = org.vita3k.emulator.data.AppStorage.storageRootPath(context)
+val downloadDir = File(rootDir, "vitadb_downloads").apply { mkdirs() }
                 // Limpa downloads antigos para não lotar a memória interna
                 downloadDir.listFiles()?.forEach { it.delete() }
 
