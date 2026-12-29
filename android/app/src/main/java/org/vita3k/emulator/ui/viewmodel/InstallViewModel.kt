@@ -351,17 +351,17 @@ private fun downloadAndInstallPup(url: String, fileName: String, label: String) 
                 installing = false
                 progress = 100
                 completedInstallToken = System.currentTimeMillis()
-                installResult = InstallResult(
+                                installResult = InstallResult(
                     status = InstallResultStatus.SUCCESS,
                     message = "Jogo ($installedTitleId) instalado com sucesso!",
-                    deletedOptions = deleteSourceOptions(R.string.install_delete_archive_file, path)
+                    deleteOptions = sourceDeleteOptions(R.string.install_delete_package_file, path)
                 )
             } catch (e: Exception) {
                 installing = false
                 installResult = InstallResult(
                     status = InstallResultStatus.ERROR,
                     message = "Falha ao instalar VPK: ${e.message ?: "arquivo inválido"}",
-                    deletedOptions = deleteSourceOptions(R.string.install_delete_archive_file, path)
+                    deleteOptions = sourceDeleteOptions(R.string.install_delete_package_file, path)
                 )
             }
         }
