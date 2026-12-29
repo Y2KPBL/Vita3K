@@ -182,25 +182,27 @@ object CetusSmartEngine {
         )
     }
 
-    fun applyToNativeEngine(context: Context, titleId: String, gameFolder: File? = null) {
+        fun applyToNativeEngine(context: Context, titleId: String, gameFolder: File? = null) {
         val profile = buildOptimalProfile(context, titleId, gameFolder)
         val baseConfig = NativeLib.getCustomConfig(titleId) ?: NativeLib.getDefaultConfig()
 
-        val tunedConfig = baseConfig.copy(
-            backendRenderer = profile.backend,
-            resolutionMultiplier = profile.resolutionMultiplier,
-            memoryMapping = profile.memoryMapping,
-            disableSurfaceSync = profile.disableSurfaceSync,
-            turboMode = profile.turboMode,
-            vblankRate = profile.vblankRate,
-            screenFilter = profile.screenFilter,
-            anisotropicFiltering = profile.anisotropicFiltering,
-            fxaa = profile.fxaa
-        )
+        val tunedConfig = baseConfig.copy().apply {
+            backendRenderer = profile.backend
+            resolutionMultiplier = profile.resolutionMultiplier
+            memoryMapping = profile.memoryMapping
+            disableSurfaceSync = profile.disableSurfaceSync
+            turboMode = profile.turboMode
+            vblankRate = profile.vblankRate
+            screenFilter = "Bilinear"
+            anisotropicFiltering = profile.anisotropicFiltering
+            asyncPipelineCompilation = true
+            shaderCache = true
+            textureCache = true
+            vSync = false
+        }
 
         NativeLib.saveSettings(titleId, tunedConfig)
         NativeLib.setTargetFps(profile.vblankRate)
         NativeLib.setSmartFrameSkip(profile.enableCetusFlow)
         NativeLib.setVulkanHeavyPassSkip(profile.backend == "Vulkan" && profile.enableCetusFlow)
     }
-}
