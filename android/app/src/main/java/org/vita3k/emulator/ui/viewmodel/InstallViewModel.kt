@@ -322,7 +322,8 @@ private fun downloadAndInstallPup(url: String, fileName: String, label: String) 
                     }
 
                     val rootPath = org.vita3k.emulator.data.AppStorage.storageRootPath(appContext)
-                    val appInstallDir = File(rootPath, "ux0/app/$titleId").apply {
+                    val vitaBase = File(rootPath, "vita").let { if (it.exists()) it else File(rootPath) }
+val appInstallDir = File(vitaBase, "ux0/app/$titleId").apply {
                         if (exists()) deleteRecursively()
                         mkdirs()
                     }
