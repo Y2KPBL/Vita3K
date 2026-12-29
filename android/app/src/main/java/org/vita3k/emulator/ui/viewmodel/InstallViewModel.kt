@@ -175,84 +175,31 @@ private fun downloadAndInstallPup(url: String, fileName: String, label: String) 
         InstallServiceController.startFirmware(getApplication(), path)
     }
 
-        fun onPkgPicked(path: String) {
+            fun onPkgPicked(path: String) {
         InstallServiceController.clearResult()
+        pendingPkgPath = path
         pendingPkgLicensePath = null
-        beginInstall(R.string.install_status_preparing)
-        viewModelScope.launch {
-            try {
-                val localPkgPath = withContext(Dispatchers.IO) {
-                    copyInputToCache(path, "manual_install_pkg.pkg")
-                }
-                pendingPkgPath = localPkgPath
-                val autoZrif = withContext(Dispatchers.IO) {
-                    InstallRepository.findPkgZrif(localPkgPath)
-                }
-                installing = false
-                if (autoZrif.isNotEmpty()) {
-                    confirmPkgInstall(autoZrif)
-                } else {
-                    showPkgLicenseDialog = true
-                }
-            } catch (e: Exception) {
-                pendingPkgPath = null
-                pendingPkgLicensePath = null
-                installing = false
-                installResult = InstallResult(
-                    status = InstallResultStatus.ERROR,
-                    message = str(R.string.install_error_generic, e.message ?: ""),
-                    deleteOptions = emptyList()
-                )
-            }
+        val autoZrif = InstallRepository.findPkgZrif(path)
+        if (autoZrif.isNotEmpty()) {
+            confirmPkgInstall(autoZrif)
+        } else {
+            showPkgLicenseDialog = true
         }
     }
 
     fun onPkgLicenseFilePicked(path: String) {
-        viewModelScope.launch {
-            try {
-                val localLicensePath = withContext(Dispatchers.IO) {
-                    copyInputToCache(path, "manual_install_license.bin")
-                }
-                pendingPkgLicensePath = localLicensePath
-                val zrif = withContext(Dispatchers.IO) {
-                    InstallRepository.convertRifToZrif(localLicensePath)
-                }
-                if (zrif.isEmpty()) {
-                    installResult = InstallResult(
-                        status = InstallResultStatus.ERROR,
-                        message = str(R.string.install_error_read_license),
-                        deleteOptions = emptyList()
-                    )
-                    cancelPkgInstall()
-                    return@launch
-                }
-                confirmPkgInstall(zrif)
-            } catch (e: Exception) {
-                installResult = InstallResult(
-                    status = InstallResultStatus.ERROR,
-                    message = str(R.string.install_error_generic, e.message ?: ""),
-                    deleteOptions = emptyList()
-                )
-                cancelPkgInstall()
-            }
+        pendingPkgLicensePath = path
+        val zrif = InstallRepository.convertRifToZrif(path)
+        if (zrif.isEmpty()) {
+            installResult = InstallResult(
+                status = InstallResultStatus.ERROR,
+                message = str(R.string.install_error_read_license),
+                deleteOptions = deleteSourceOptions(R.string.install_delete_license_file, path)
+            )
+            cancelPkgInstall()
+            return
         }
-    }
-
-    private fun copyInputToCache(path: String, tempName: String): String {
-        val appContext = getApplication<Application>()
-        val destFile = File(appContext.cacheDir, tempName)
-        if (destFile.exists()) destFile.delete()
-        if (path.startsWith("content://")) {
-            val uri = android.net.Uri.parse(path)
-            appContext.contentResolver.openInputStream(uri)?.use { input ->
-                destFile.outputStream().use { output -> input.copyTo(output) }
-            } ?: throw Exception("Não foi possível ler o arquivo selecionado")
-        } else {
-            val src = File(path.removePrefix("file://"))
-            if (!src.exists()) throw Exception("Arquivo não encontrado")
-            src.copyTo(destFile, overwrite = true)
-        }
-        return destFile.absolutePath
+        confirmPkgInstall(zrif)
     }
 
     fun confirmPkgInstall(zrif: String) {
