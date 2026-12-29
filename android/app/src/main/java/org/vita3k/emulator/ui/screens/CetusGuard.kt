@@ -12,6 +12,7 @@ object CetusGuard {
 
     private var guardJob: Job? = null
 
+    @JvmStatic
     fun startMonitoring(
         context: Context,
         ramThresholdMb: Int,
@@ -45,6 +46,7 @@ object CetusGuard {
         }
     }
 
+    @JvmStatic
     fun stopMonitoring() {
         guardJob?.cancel()
         guardJob = null
