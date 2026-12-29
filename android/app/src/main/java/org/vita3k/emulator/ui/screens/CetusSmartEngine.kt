@@ -208,3 +208,4 @@ object CetusSmartEngine {
         NativeLib.setSmartFrameSkip(profile.enableCetusFlow)
         NativeLib.setVulkanHeavyPassSkip(profile.backend == "Vulkan" && profile.enableCetusFlow)
     }
+}
