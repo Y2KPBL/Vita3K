@@ -134,12 +134,12 @@ class InstallForegroundService : Service() {
         }
     }
 
-    private suspend fun installPkg(
+        private suspend fun installPkg(
         operationId: Long,
         path: String,
         zrif: String,
         licensePath: String?
-        ): InstallResult {
+    ): InstallResult {
         val deleteOptions = sourceDeleteOptions(
             deleteOption(R.string.install_delete_package_file, path),
             deleteOption(R.string.install_delete_license_file, licensePath)
@@ -169,6 +169,34 @@ class InstallForegroundService : Service() {
             }
         } catch (e: Exception) {
             path
+        }
+
+        // 1. Copia o work.bin (se enviado) ou cria a licença a partir do zRIF antes de instalar o PKG
+        var tempLicFile: File? = null
+        if (!licensePath.isNullOrBlank()) {
+            val readableLicPath = try {
+                val directLic = File(licensePath.removePrefix("file://"))
+                if (!licensePath.startsWith("content://") && directLic.exists() && directLic.canRead()) {
+                    directLic.absolutePath
+                } else {
+                    val rootPath = org.vita3k.emulator.data.AppStorage.storageRootPath(this)
+                    val destLic = File(rootPath, "temp_work.bin").apply {
+                        parentFile?.mkdirs()
+                        if (exists()) delete()
+                    }
+                    contentResolver.openInputStream(android.net.Uri.parse(licensePath))?.use { input ->
+                        destLic.outputStream().use { out -> input.copyTo(out) }
+                    }
+                    tempLicFile = destLic
+                    destLic.absolutePath
+                }
+            } catch (e: Exception) {
+                licensePath
+            }
+            InstallRepository.copyLicense(readableLicPath)
+            tempLicFile?.delete()
+        } else if (cleanZrif.isNotEmpty()) {
+            InstallRepository.createLicense(cleanZrif)
         }
 
         val success = try {
