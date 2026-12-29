@@ -899,16 +899,6 @@ private fun VitaDbStoreScreen(
                     onInstallVpkPath(fileToInstall.absolutePath)
                 }
 
-                if (!isValidZip) {
-                    outFile.delete()
-                    throw Exception("O link não retornou um arquivo VPK direto")
-                }
-
-                withContext(Dispatchers.Main) {
-                    downloadingFileName = null
-                    onClose()
-                    onInstallVpkPath(outFile.absolutePath)
-                }
             } catch (e: Exception) {
                 activeConn?.disconnect()
                 withContext(Dispatchers.Main) {
