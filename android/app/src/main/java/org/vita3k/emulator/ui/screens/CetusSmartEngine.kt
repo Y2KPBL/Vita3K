@@ -23,18 +23,18 @@ object CetusSmartEngine {
     }
 
     data class SmartProfile(
-        val backend: String,            // "OpenGL" ou "Vulkan"
-        val resolutionMultiplier: Float,// 0.40f até 1.25f
-        val memoryMapping: String,      // "disabled" ou "native-buffer"
-        val disableSurfaceSync: Boolean,// false em jogos sensíveis para evitar bugs gráficos
+        val backend: String,             // "OpenGL" ou "Vulkan"
+        val resolutionMultiplier: Float, // 0.40f até 1.25f
+        val memoryMapping: String,       // "disabled" ou "native-buffer"
+        val disableSurfaceSync: Boolean, // false em jogos sensíveis para evitar bugs gráficos
         val turboMode: Boolean,
         val vblankRate: Int,
-        val screenFilter: String,       // "Linear" para não pixelar cenários
+        val screenFilter: String,        // "Linear" para não pixelar cenários
         val anisotropicFiltering: Int,
         val fxaa: Boolean,
         val shaderThreads: Int,
         val ramCleanupThresholdMb: Int,
-        val enableCetusFlow: Boolean    // Desacopla física/tempo para zero câmera lenta
+        val enableCetusFlow: Boolean     // Desacopla física/tempo para zero câmera lenta
     )
 
     // Banco de Title IDs conhecidos (Expansível)
@@ -101,7 +101,6 @@ object CetusSmartEngine {
         val cleanId = titleId.trim().uppercase()
         gameWeightCatalog[cleanId]?.let { return it }
 
-        // Auto-classificação pelo tamanho dos arquivos do jogo caso não esteja na lista
         val sizeMb = gameFolder?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() }?.div(1024 * 1024) ?: 0L
         return when {
             sizeMb >= 2600 -> GameWeight.SUPER_PESADO
@@ -117,14 +116,12 @@ object CetusSmartEngine {
         val gpu = try { (GLES20.glGetString(GLES20.GL_RENDERER) ?: "").lowercase() } catch (e: Exception) { "" }
         val isMaliOrPowerVr = gpu.contains("mali") || gpu.contains("powervr")
 
-        // Regra de ouro anti-crash de boot: Mortal Kombat e GPUs Mali/PowerVR de entrada usam OpenGL seguro
         val useOpenGlFallback = isMaliOrPowerVr &&
                 (tier == DeviceTier.TIJOLAO_ULTRA_LEVE || tier == DeviceTier.ENTRADA_2025) &&
                 (weight == GameWeight.PESADO || weight == GameWeight.SUPER_PESADO)
 
         val backend = if (useOpenGlFallback) "OpenGL" else "Vulkan"
 
-        // Proteção anti-bug de cenário: nunca quebrar SurfaceSync nos jogos sensíveis
         val safeDisableSurfaceSync = !strictSurfaceSyncGames.contains(titleId.uppercase()) &&
                 (weight == GameWeight.LEVE || weight == GameWeight.MEDIO)
 
@@ -156,10 +153,10 @@ object CetusSmartEngine {
         }
 
         val targetVblank = when (weight) {
-            GameWeight.LEVE -> 80          // Libera 60 a 80 FPS
-            GameWeight.MEDIO -> 67         // Libera 50 a 67 FPS
-            GameWeight.PESADO -> 60        // Alvo 39 a 48 FPS com CetusFlow
-            GameWeight.SUPER_PESADO -> 60  // Alvo 39 a 45 FPS com CetusFlow
+            GameWeight.LEVE -> 80
+            GameWeight.MEDIO -> 67
+            GameWeight.PESADO -> 60
+            GameWeight.SUPER_PESADO -> 60
         }
 
         val ramLimitMb = when (tier) {
@@ -176,12 +173,34 @@ object CetusSmartEngine {
             disableSurfaceSync = safeDisableSurfaceSync,
             turboMode = true,
             vblankRate = targetVblank,
-            screenFilter = "Linear", // Mantém imagem limpa sem serrilhado feio mesmo em resolução baixa
+            screenFilter = "Linear",
             anisotropicFiltering = 1,
             fxaa = false,
             shaderThreads = if (tier == DeviceTier.TIJOLAO_ULTRA_LEVE) 2 else 4,
             ramCleanupThresholdMb = ramLimitMb,
             enableCetusFlow = (weight == GameWeight.PESADO || weight == GameWeight.SUPER_PESADO)
         )
+    }
+
+    fun applyToNativeEngine(context: Context, titleId: String, gameFolder: File? = null) {
+        val profile = buildOptimalProfile(context, titleId, gameFolder)
+        val baseConfig = NativeLib.getCustomConfig(titleId) ?: NativeLib.getDefaultConfig()
+
+        val tunedConfig = baseConfig.copy(
+            backendRenderer = profile.backend,
+            resolutionMultiplier = profile.resolutionMultiplier,
+            memoryMapping = profile.memoryMapping,
+            disableSurfaceSync = profile.disableSurfaceSync,
+            turboMode = profile.turboMode,
+            vblankRate = profile.vblankRate,
+            screenFilter = profile.screenFilter,
+            anisotropicFiltering = profile.anisotropicFiltering,
+            fxaa = profile.fxaa
+        )
+
+        NativeLib.saveSettings(titleId, tunedConfig)
+        NativeLib.setTargetFps(profile.vblankRate)
+        NativeLib.setSmartFrameSkip(profile.enableCetusFlow)
+        NativeLib.setVulkanHeavyPassSkip(profile.backend == "Vulkan" && profile.enableCetusFlow)
     }
 }
