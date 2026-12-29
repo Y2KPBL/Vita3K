@@ -893,16 +893,22 @@ private fun VitaDbStoreScreen(
                     }
                 }
 
-                                val vpkUri = androidx.core.content.FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.fileprovider",
-                    fileToInstall
-                ).toString()
+                                                withContext(Dispatchers.Main) {
+                    downloadingFileName = "Instalando jogo..."
+                }
+
+                val installedTitleId = installVpkDirectlyInKotlin(context, fileToInstall)
+                rawOutFile.delete()
+                if (fileToInstall != rawOutFile) fileToInstall.delete()
 
                 withContext(Dispatchers.Main) {
                     downloadingFileName = null
+                    Toast.makeText(
+                        context,
+                        "Jogo instalado com sucesso! ($installedTitleId)",
+                        Toast.LENGTH_LONG
+                    ).show()
                     onClose()
-                    onInstallVpkPath(vpkUri)
                 }
 
             } catch (e: Exception) {
@@ -1171,4 +1177,78 @@ fun CompatBadge(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )
     }
+}
+private fun installVpkDirectlyInKotlin(context: android.content.Context, vpkFile: File): String {
+    var paramSfoBytes: ByteArray? = null
+
+    // 1. Localiza o sce_sys/param.sfo dentro do VPK para descobrir o TITLE_ID oficial
+    java.util.zip.ZipInputStream(vpkFile.inputStream().buffered()).use { zis ->
+        var entry = zis.nextEntry
+        while (entry != null) {
+            if (!entry.isDirectory && entry.name.endsWith("sce_sys/param.sfo", ignoreCase = true)) {
+                paramSfoBytes = zis.readBytes()
+                break
+            }
+            entry = zis.nextEntry
+        }
+    }
+
+    val sfo = paramSfoBytes ?: throw Exception("VPK inválido: sce_sys/param.sfo não encontrado")
+    val titleId = extractTitleIdFromSfo(sfo) ?: throw Exception("TITLE_ID não encontrado no param.sfo")
+
+    // 2. Extrai o conteúdo direto para ux0/app/<TITLE_ID>/
+    val rootPath = org.vita3k.emulator.data.AppStorage.storageRootPath(context)
+    val appInstallDir = File(rootPath, "ux0/app/$titleId").apply {
+        if (exists()) deleteRecursively()
+        mkdirs()
+    }
+
+    java.util.zip.ZipInputStream(vpkFile.inputStream().buffered()).use { zis ->
+        var entry = zis.nextEntry
+        while (entry != null) {
+            val cleanName = entry.name.removePrefix("./").removePrefix("/")
+            if (cleanName.isNotEmpty() && !cleanName.contains("..")) {
+                val targetFile = File(appInstallDir, cleanName)
+                if (entry.isDirectory) {
+                    targetFile.mkdirs()
+                } else {
+                    targetFile.parentFile?.mkdirs()
+                    FileOutputStream(targetFile).use { fos ->
+                        zis.copyTo(fos)
+                    }
+                }
+            }
+            entry = zis.nextEntry
+        }
+    }
+
+    return titleId
+}
+
+private fun extractTitleIdFromSfo(sfo: ByteArray): String? {
+    if (sfo.size < 20) return null
+    val buf = java.nio.ByteBuffer.wrap(sfo).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    val keyTableStart = buf.getInt(8)
+    val dataTableStart = buf.getInt(12)
+    val entryCount = buf.getInt(16)
+
+    for (i in 0 until entryCount) {
+        val entryOffset = 20 + (i * 16)
+        if (entryOffset + 16 > sfo.size) break
+        val keyOffset = buf.getShort(entryOffset).toInt() and 0xFFFF
+        val dataLen = buf.getInt(entryOffset + 8)
+        val dataOffset = buf.getInt(entryOffset + 12)
+
+        val keyStart = keyTableStart + keyOffset
+        var keyEnd = keyStart
+        while (keyEnd < sfo.size && sfo[keyEnd] != 0.toByte()) keyEnd++
+        val key = String(sfo, keyStart, keyEnd - keyStart, Charsets.UTF_8)
+
+        if (key == "TITLE_ID") {
+            val valStart = dataTableStart + dataOffset
+            val safeLen = dataLen.coerceAtMost(sfo.size - valStart)
+            return String(sfo, valStart, safeLen, Charsets.UTF_8).trim('\u0000', ' ')
+        }
+    }
+    return null
 }
