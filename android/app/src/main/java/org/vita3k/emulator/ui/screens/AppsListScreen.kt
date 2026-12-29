@@ -893,10 +893,16 @@ private fun VitaDbStoreScreen(
                     }
                 }
 
+                                val vpkUri = androidx.core.content.FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    fileToInstall
+                ).toString()
+
                 withContext(Dispatchers.Main) {
                     downloadingFileName = null
                     onClose()
-                    onInstallVpkPath(fileToInstall.absolutePath)
+                    onInstallVpkPath(vpkUri)
                 }
 
             } catch (e: Exception) {
