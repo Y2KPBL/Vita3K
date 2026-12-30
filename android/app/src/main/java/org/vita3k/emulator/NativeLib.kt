@@ -156,7 +156,7 @@ object NativeLib {
      */
         external fun getModulesList(currentModules: Array<String>): Array<String>
 
-        private var currentTargetFps: Int = 60
+            private var currentTargetFps: Int = 60
     private var smartFrameSkipEnabled: Boolean = true
     private var vulkanHeavyPassSkipEnabled: Boolean = true
 
@@ -167,6 +167,28 @@ object NativeLib {
     fun setSmartFrameSkip(enabled: Boolean) {
         smartFrameSkipEnabled = enabled
     }
+
+    fun setVulkanHeavyPassSkip(enabled: Boolean) {
+        vulkanHeavyPassSkipEnabled = enabled
+    }
+
+    // --- RAM Management (Etapa 3 - Seguro sem depender de símbolo C++) ---
+    fun getProcessRssMb(): Int {
+        val memInfo = android.os.Debug.MemoryInfo()
+        android.os.Debug.getMemoryInfo(memInfo)
+        return memInfo.totalPss / 1024
+    }
+
+    fun performRamCleanup(aggressive: Boolean): Int {
+        val beforeMb = getProcessRssMb()
+        if (aggressive) {
+            System.runFinalization()
+        }
+        System.gc()
+        val afterMb = getProcessRssMb()
+        return (beforeMb - afterMb).coerceAtLeast(0)
+    }
+}
 
     fun setVulkanHeavyPassSkip(enabled: Boolean) {
         vulkanHeavyPassSkipEnabled = enabled
