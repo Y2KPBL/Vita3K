@@ -217,7 +217,7 @@ object CetusSmartEngine {
             cetusFlowDynamicResolution = profile.dynamicResolution
 
             // Áudio (Força inicialização do mixer SDL + NGS)
-            audioBackend = "SDL"
+            audioBackend = "Cubeb"
             audioVolume = 100
             ngsEnable = true
         }
