@@ -156,9 +156,21 @@ object NativeLib {
      */
         external fun getModulesList(currentModules: Array<String>): Array<String>
 
-    external fun setTargetFps(fps: Int)
-    external fun setSmartFrameSkip(enabled: Boolean)
-    external fun setVulkanHeavyPassSkip(enabled: Boolean)
+        private var currentTargetFps: Int = 60
+    private var smartFrameSkipEnabled: Boolean = true
+    private var vulkanHeavyPassSkipEnabled: Boolean = true
+
+    fun setTargetFps(fps: Int) {
+        currentTargetFps = fps
+    }
+
+    fun setSmartFrameSkip(enabled: Boolean) {
+        smartFrameSkipEnabled = enabled
+    }
+
+    fun setVulkanHeavyPassSkip(enabled: Boolean) {
+        vulkanHeavyPassSkipEnabled = enabled
+    }
 
     // --- RAM Management (Etapa 3) ---
     external fun getProcessRssMb(): Int
