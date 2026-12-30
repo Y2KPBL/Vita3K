@@ -175,7 +175,7 @@ object CetusSmartEngine {
         return SmartProfile(
             backend = backend,
             resolutionMultiplier = resolution,
-            memoryMapping = if (isLowEnd) "disabled" else "native-buffer",
+            memoryMapping = if (isLowEnd) "double-buffer" else "native-buffer",
             disableSurfaceSync = safeDisableSurfaceSync,
             turboMode = true,
             vblankRate = targetVblank,
