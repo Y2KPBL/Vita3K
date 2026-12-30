@@ -38,7 +38,7 @@ class EmulatorConfig {
     @JvmField var cetusFlowMaxFrameSkip: Int = 2
     @JvmField var cetusFlowDynamicResolution: Boolean = true
     // Audio
-    @JvmField var audioBackend: String = "SDL"
+@JvmField var audioBackend: String = "Cubeb"
     @JvmField var audioVolume: Int = 100
     @JvmField var ngsEnable: Boolean = true
     @JvmField var disableMotion: Boolean = false
