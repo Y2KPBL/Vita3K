@@ -226,5 +226,10 @@ object CetusSmartEngine {
         NativeLib.setTargetFps(profile.vblankRate)
         NativeLib.setSmartFrameSkip(profile.enableCetusFlow)
         NativeLib.setVulkanHeavyPassSkip(profile.backend == "Vulkan" && profile.enableCetusFlow)
-    }
+    
 }
+    @JvmStatic
+    fun applyToNativeEngine(context: Context, titleId: String, gameFolder: File? = null) {
+        applyToNativeConfig(context, titleId, gameFolder)
+}
+    
