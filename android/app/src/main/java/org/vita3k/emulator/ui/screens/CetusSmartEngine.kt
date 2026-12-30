@@ -232,4 +232,4 @@ object CetusSmartEngine {
     fun applyToNativeEngine(context: Context, titleId: String, gameFolder: File? = null) {
         applyToNativeConfig(context, titleId, gameFolder)
 }
-    
+}
