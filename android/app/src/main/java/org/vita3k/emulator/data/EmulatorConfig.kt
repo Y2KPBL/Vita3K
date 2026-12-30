@@ -16,22 +16,27 @@ class EmulatorConfig {
     // GPU
     @JvmField var backendRenderer: String = "Vulkan"
     @JvmField var highAccuracy: Boolean = false
-    @JvmField var resolutionMultiplier: Float = 1.0f
+    @JvmField var resolutionMultiplier: Float = 0.65f
     @JvmField var disableSurfaceSync: Boolean = true
-    @JvmField var screenFilter: String = "Bilinear"
+    @JvmField var screenFilter: String = "Nearest"
     @JvmField var memoryMapping: String = "double-buffer"
-    @JvmField var vSync: Boolean = true
+    @JvmField var vSync: Boolean = false
     @JvmField var anisotropicFiltering: Int = 1
     @JvmField var asyncPipelineCompilation: Boolean = true
     @JvmField var exportTextures: Boolean = false
     @JvmField var importTextures: Boolean = false
-    @JvmField var exportAsPng: Boolean = true
+    @JvmField var exportAsPng: Boolean = false
     @JvmField var vblankRate: Int = 60
-    @JvmField var turboMode: Boolean = false
+    @JvmField var turboMode: Boolean = true
     @JvmField var shaderCache: Boolean = true
     @JvmField var spirvShader: Boolean = false
     @JvmField var customDriverName: String = ""
 
+    // CetusX Engine & CetusFlow (Missão: Milagre)
+    @JvmField var cetusFlowEnable: Boolean = true
+    @JvmField var cetusFlowTargetFps: Int = 60
+    @JvmField var cetusFlowMaxFrameSkip: Int = 2
+    @JvmField var cetusFlowDynamicResolution: Boolean = true
     // Audio
     @JvmField var audioBackend: String = "SDL"
     @JvmField var audioVolume: Int = 100
@@ -96,7 +101,6 @@ class EmulatorConfig {
     @JvmField var performanceOverlayDetail: Int = 0
     @JvmField var performanceOverlayPosition: Int = 0
     @JvmField var screenshotFormat: Int = 1
-
     fun copy(): EmulatorConfig = EmulatorConfig().also { config ->
         config.modulesMode = modulesMode
         config.lleModules = lleModules.copyOf()
@@ -118,6 +122,10 @@ class EmulatorConfig {
         config.shaderCache = shaderCache
         config.spirvShader = spirvShader
         config.customDriverName = customDriverName
+        config.cetusFlowEnable = cetusFlowEnable
+        config.cetusFlowTargetFps = cetusFlowTargetFps
+        config.cetusFlowMaxFrameSkip = cetusFlowMaxFrameSkip
+        config.cetusFlowDynamicResolution = cetusFlowDynamicResolution
         config.audioBackend = audioBackend
         config.audioVolume = audioVolume
         config.ngsEnable = ngsEnable
@@ -197,6 +205,10 @@ class EmulatorConfig {
             shaderCache == other.shaderCache &&
             spirvShader == other.spirvShader &&
             customDriverName == other.customDriverName &&
+            cetusFlowEnable == other.cetusFlowEnable &&
+            cetusFlowTargetFps == other.cetusFlowTargetFps &&
+            cetusFlowMaxFrameSkip == other.cetusFlowMaxFrameSkip &&
+            cetusFlowDynamicResolution == other.cetusFlowDynamicResolution &&
             audioBackend == other.audioBackend &&
             audioVolume == other.audioVolume &&
             ngsEnable == other.ngsEnable &&
@@ -251,7 +263,6 @@ class EmulatorConfig {
             performanceOverlayPosition == other.performanceOverlayPosition &&
             screenshotFormat == other.screenshotFormat
     }
-
     override fun hashCode(): Int {
         var result = modulesMode
         result = 31 * result + lleModules.contentHashCode()
@@ -273,6 +284,10 @@ class EmulatorConfig {
         result = 31 * result + shaderCache.hashCode()
         result = 31 * result + spirvShader.hashCode()
         result = 31 * result + customDriverName.hashCode()
+        result = 31 * result + cetusFlowEnable.hashCode()
+        result = 31 * result + cetusFlowTargetFps
+        result = 31 * result + cetusFlowMaxFrameSkip
+        result = 31 * result + cetusFlowDynamicResolution.hashCode()
         result = 31 * result + audioBackend.hashCode()
         result = 31 * result + audioVolume
         result = 31 * result + ngsEnable.hashCode()
@@ -328,12 +343,12 @@ class EmulatorConfig {
         result = 31 * result + screenshotFormat
         return result
     }
+
+    private fun defaultControllerBinds(): IntArray = intArrayOf(
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
+    )
+
+    private fun defaultControllerAxisBinds(): IntArray = intArrayOf(
+        0, 1, 2, 3, 4, 5
+    )
 }
-
-private fun defaultControllerBinds(): IntArray = intArrayOf(
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
-)
-
-private fun defaultControllerAxisBinds(): IntArray = intArrayOf(
-    0, 1, 2, 3, 4, 5
-)
