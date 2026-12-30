@@ -213,18 +213,18 @@ public class Emulator extends SDLActivity
         requestRelaunchFromIntent(intent);
     }
 
-    @Override
+     @Override
     protected void onCreate(Bundle savedInstanceState) {
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         super.onCreate(savedInstanceState);
-                    cleanTemporaryRuntimeCache(resolveCurrentTitleId(getIntent()));
-                    activateMissionMiracle(resolveCurrentTitleId(getIntent()));
+        final String initialTitleId = resolveCurrentTitleId(getIntent());
+        cleanTemporaryRuntimeCache(initialTitleId);
         if (!ensureNativeSessionInitialized()) {
             finish();
             return;
         }
-        savedStateRegistryController.performAttach();
-        savedStateRegistryController.performRestore(savedInstanceState);
+        activateMissionMiracle(initialTitleId);
+            
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE);
         prepareComposeHostTree();
         setWindowStyle(true);
@@ -1358,19 +1358,21 @@ public class Emulator extends SDLActivity
         return "";
     }
 
-    private void requestRelaunchFromIntent(Intent intent) {
+        private void requestRelaunchFromIntent(Intent intent) {
         final String[] args = intent != null ? intent.getStringArrayExtra(APP_RESTART_PARAMETERS) : null;
         if (args != null && args.length > 0) {
             final String titleId = resolveCurrentTitleId(intent);
-                         cleanTemporaryRuntimeCache(titleId);
-            final String selfPath = extractSelfPath(args);
-            requestNativeRelaunch(titleId, selfPath, extractGuestArgs(args), !selfPath.isEmpty());
+            cleanTemporaryRuntimeCache(titleId);
+            activateMissionMiracle(titleId);
+            final String selPath = extractSelfPath(args);
+            requestNativeRelaunch(titleId, selPath, extractGuestArgs(args), !selPath.isEmpty());
             return;
         }
 
         final String titleId = resolveCurrentTitleId(intent);
         if (!titleId.isEmpty()) {
-                         cleanTemporaryRuntimeCache(titleId);
+            cleanTemporaryRuntimeCache(titleId);
+            activateMissionMiracle(titleId);
             requestNativeRelaunch(titleId, "", new String[0], false);
         }
     }
